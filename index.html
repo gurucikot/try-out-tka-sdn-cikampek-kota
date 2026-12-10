@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try Out TKA - SDN Cikampek Kota</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#183153;min-height:100vh;display:grid;place-items:center;padding:20px}
+    .card{width:min(100%,420px);background:#fff;padding:28px;border-radius:18px;box-shadow:0 8px 30px #18315318}
+    h1{font-size:24px;margin:0 0 8px} p{color:#5d6b7c;line-height:1.5}
+    label{display:block;font-weight:700;margin:18px 0 7px}
+    input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
+    button{width:100%;padding:14px;border:0;border-radius:9px;background:#1769aa;color:white;font-size:16px;font-weight:700;margin-top:20px}
+    button:disabled{opacity:.6} #status{margin-top:16px;font-size:14px;overflow-wrap:anywhere}
+    .small{font-size:12px;color:#718096}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>TRY OUT TKA</h1>
+    <p><b>SDN CIKAMPEK KOTA</b><br>Silakan masuk menggunakan username dan password.</p>
+    <form id="loginForm">
+      <label for="username">Username</label>
+      <input id="username" autocomplete="username" required placeholder="Contoh: siswa001">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required placeholder="Masukkan password">
+      <button id="loginButton" type="submit">Masuk</button>
+    </form>
+    <div id="status" role="status"></div>
+    <p class="small">Akses hanya untuk akun yang sudah dibuat oleh Admin.</p>
+  </main>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyASLWMX7BCXdda-gDuBu3f1sNI2wUA6NzY",
+      authDomain: "to-tka-sdn-cikampek-kota.firebaseapp.com",
+      projectId: "to-tka-sdn-cikampek-kota",
+      storageBucket: "to-tka-sdn-cikampek-kota.firebasestorage.app",
+      messagingSenderId: "377825976600",
+      appId: "1:377825976600:web:9ebee19a8b5d3a450bbe6d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const form = document.getElementById("loginForm");
+    const statusBox = document.getElementById("status");
+    const button = document.getElementById("loginButton");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const username = document.getElementById("username").value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+      if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
+        statusBox.textContent = "Username harus 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.";
+        return;
+      }
+      // Username dipetakan ke alamat email teknis agar siswa tetap login dengan username.
+      const technicalEmail = `${username}@tka-sdn-cikampek-kota.com`;
+      button.disabled = true;
+      statusBox.textContent = "Sedang memeriksa akun...";
+      try {
+        await signInWithEmailAndPassword(auth, technicalEmail, password);
+        statusBox.textContent = "Login berhasil. Tahap berikutnya adalah menampilkan halaman ujian.";
+      } catch (error) {
+        statusBox.textContent = "Login gagal. Periksa username dan password, atau pastikan akun sudah dibuat Admin.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
