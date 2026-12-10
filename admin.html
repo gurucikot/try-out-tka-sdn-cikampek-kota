@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Admin - Try Out TKA</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f6fb;
+      color: #183153;
+    }
+    header {
+      background: #1769aa;
+      color: white;
+      padding: 22px 6%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h2 { margin: 0; font-size: 21px; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 16px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .logout { background: white; color: #1769aa; }
+    main { max-width: 1050px; margin: 35px auto; padding: 0 20px; }
+    .welcome {
+      background: white;
+      padding: 25px;
+      border-radius: 14px;
+      margin-bottom: 25px;
+      box-shadow: 0 5px 20px #18315310;
+    }
+    .welcome h1 { margin-top: 0; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 18px;
+    }
+    .menu {
+      background: white;
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 5px 20px #18315310;
+    }
+    .menu h3 { margin-top: 0; color: #1769aa; }
+    .menu p { color: #64748b; line-height: 1.5; }
+    #status { color: #64748b; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h2>TRY OUT TKA | ADMIN</h2>
+  <button class="logout" id="logoutButton">Keluar</button>
+</header>
+
+<main>
+  <section class="welcome">
+    <h1>Dashboard Admin</h1>
+    <p>Selamat datang di Sistem Try Out TKA SDN Cikampek Kota.</p>
+    <p id="status">Memeriksa akun...</p>
+  </section>
+
+  <section class="grid">
+    <div class="menu">
+      <h3>Data Siswa</h3>
+      <p>Kelola data peserta kelas 5 dan 6.</p>
+    </div>
+    <div class="menu">
+      <h3>Bank Soal</h3>
+      <p>Kelola soal literasi dan numerasi TKA.</p>
+    </div>
+    <div class="menu">
+      <h3>Jadwal Ujian</h3>
+      <p>Atur pelaksanaan Try Out TKA.</p>
+    </div>
+    <div class="menu">
+      <h3>Hasil Ujian</h3>
+      <p>Lihat nilai dan hasil pengerjaan siswa.</p>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth, onAuthStateChanged, signOut
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyASLWMX7BCXdda-gDuBu3f1sNI2wUA6NzY",
+    authDomain: "to-tka-sdn-cikampek-kota.firebaseapp.com",
+    projectId: "to-tka-sdn-cikampek-kota",
+    storageBucket: "to-tka-sdn-cikampek-kota.firebasestorage.app",
+    messagingSenderId: "377825976600",
+    appId: "1:377825976600:web:9ebee19a8b5d3a450bbe6d"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const status = document.getElementById("status");
+
+  onAuthStateChanged(auth, (user) => {
+    if (!user) {
+      window.location.replace("./index.html");
+      return;
+    }
+
+    if (user.email !== "gurucikot@tka-sdn-cikampek-kota.com") {
+      status.textContent = "Akun ini bukan akun Admin.";
+      signOut(auth).then(() => {
+        window.location.replace("./index.html");
+      });
+      return;
+    }
+
+    status.textContent = "Login sebagai Admin berhasil.";
+  });
+
+  document.getElementById("logoutButton").addEventListener("click", async () => {
+    await signOut(auth);
+    window.location.replace("./index.html");
+  });
+</script>
+
+</body>
+</html>
