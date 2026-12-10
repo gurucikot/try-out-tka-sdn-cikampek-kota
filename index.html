@@ -62,7 +62,11 @@
       statusBox.textContent = "Sedang memeriksa akun...";
       try {
         await signInWithEmailAndPassword(auth, technicalEmail, password);
-        statusBox.textContent = "Login berhasil. Tahap berikutnya adalah menampilkan halaman ujian.";
+       if (auth.currentUser.email === "gurucikot@tka-sdn-cikampek-kota.com") {
+  window.location.href = "./admin.html";
+} else {
+  statusBox.textContent = "Login berhasil. Halaman siswa belum tersedia.";
+}
       } catch (error) {
         statusBox.textContent = "Login gagal. Periksa username dan password, atau pastikan akun sudah dibuat Admin.";
       } finally {
