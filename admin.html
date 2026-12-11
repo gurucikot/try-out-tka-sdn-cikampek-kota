@@ -39,6 +39,51 @@ th{background:#f1f5f9}
   <button class="logout" id="logoutButton">Keluar</button>
 </header>
 
+<section class="card">
+  <h2>Daftar Soal TKA</h2>
+  <p>Lihat dan kelola soal yang sudah dibuat.</p>
+
+  <div class="form-grid">
+    <div>
+      <label for="filterMapel">Filter Mata Pelajaran</label>
+      <select id="filterMapel">
+        <option value="">Semua Mapel</option>
+        <option value="Matematika">Matematika</option>
+        <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="filterKelas">Filter Kelas</label>
+      <select id="filterKelas">
+        <option value="">Semua Kelas</option>
+        <option value="5">Kelas 5</option>
+        <option value="6">Kelas 6</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap" style="margin-top:18px">
+    <table>
+      <thead>
+        <tr>
+          <th>No.</th>
+          <th>Mapel</th>
+          <th>Kelas</th>
+          <th>Jenis Soal</th>
+          <th>Pertanyaan</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="questionList">
+        <tr><td colspan="6">Memuat soal...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p id="listQuestionStatus"></p>
+</section>
+
 <main>
   <section class="card">
     <h1>Dashboard Admin</h1>
@@ -289,6 +334,85 @@ async function loadStudents() {
   }
 }
 
+async function loadQuestions() {
+  const questionList = document.getElementById("questionList");
+  const filterMapel = document.getElementById("filterMapel").value;
+  const filterKelas = document.getElementById("filterKelas").value;
+  const listStatus = document.getElementById("listQuestionStatus");
+
+  questionList.innerHTML =
+    "<tr><td colspan='6'>Memuat soal...</td></tr>";
+
+  try {
+    const snapshot = await getDocs(collection(db, "BankSoal"));
+    questionList.replaceChildren();
+
+    const questions = [];
+
+    snapshot.forEach((item) => {
+      const data = item.data();
+
+      if (filterMapel && data.Mapel !== filterMapel) return;
+      if (filterKelas && data.Kelas !== filterKelas) return;
+
+      questions.push({ id: item.id, ...data });
+    });
+
+    if (questions.length === 0) {
+      questionList.innerHTML =
+        "<tr><td colspan='6'>Belum ada soal.</td></tr>";
+      listStatus.textContent = "";
+      return;
+    }
+
+    questions.forEach((soal, index) => {
+      const tr = document.createElement("tr");
+
+      const values = [
+        String(index + 1),
+        soal.Mapel || "-",
+        soal.Kelas || "-",
+        soal.JenisSoal || "-",
+        soal.Pertanyaan || "-"
+      ];
+
+      values.forEach((value) => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+
+      const actionCell = document.createElement("td");
+      const editButton = document.createElement("button");
+      editButton.className = "secondary";
+      editButton.textContent = "Edit";
+      editButton.disabled = true;
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "danger";
+      deleteButton.textContent = "Hapus";
+      deleteButton.disabled = true;
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      actions.append(editButton, deleteButton);
+      actionCell.appendChild(actions);
+      tr.appendChild(actionCell);
+
+      questionList.appendChild(tr);
+    });
+
+    listStatus.textContent =
+      questions.length + " soal ditemukan.";
+
+  } catch (error) {
+    console.error(error);
+    questionList.innerHTML =
+      "<tr><td colspan='6'>Gagal memuat soal.</td></tr>";
+    listStatus.textContent = "Periksa Rules Firestore.";
+  }
+}
+
 function resetForm() {
   form.reset();
   uidInput.readOnly = false;
@@ -389,7 +513,11 @@ questionForm.addEventListener("submit", async (event) => {
     submitButton.disabled = false;
   }
 });
+document.getElementById("filterMapel")
+  .addEventListener("change", loadQuestions);
 
+document.getElementById("filterKelas")
+  .addEventListener("change", loadQuestions);
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     window.location.replace("./index.html");
@@ -406,6 +534,7 @@ onAuthStateChanged(auth, async (user) => {
   adminReady = true;
   showStatus("Login sebagai Admin berhasil. Database terhubung.");
   await loadStudents();
+  await loadQuestions();
 });
 
 document.getElementById("logoutButton").addEventListener("click",async () => {
