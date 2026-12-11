@@ -121,19 +121,6 @@ const nomorSoal = document.getElementById("nomorSoal");
 const tombolSebelumnya = document.getElementById("sebelumnya");
 const tombolBerikutnya = document.getElementById("berikutnya");
 function tampilkanSoal() {
-  tombolSebelumnya.addEventListener("click", () => {
-  if (indeksSoalAktif > 0) {
-    indeksSoalAktif--;
-    tampilkanSoal();
-  }
-});
-
-tombolBerikutnya.addEventListener("click", () => {
-  if (indeksSoalAktif < semuaSoal.length - 1) {
-    indeksSoalAktif++;
-    tampilkanSoal();
-  }
-});
   daftarSoal.innerHTML = "";
 
   const soalAktif = semuaSoal[indeksSoalAktif];
@@ -150,6 +137,20 @@ tombolBerikutnya.addEventListener("click", () => {
   tombolBerikutnya.disabled =
     indeksSoalAktif === semuaSoal.length - 1;
 }
+
+tombolSebelumnya.addEventListener("click", () => {
+  if (indeksSoalAktif > 0) {
+    indeksSoalAktif--;
+    tampilkanSoal();
+  }
+});
+
+tombolBerikutnya.addEventListener("click", () => {
+  if (indeksSoalAktif < semuaSoal.length - 1) {
+    indeksSoalAktif++;
+    tampilkanSoal();
+  }
+});
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         window.location.href = "./index.html";
@@ -355,7 +356,11 @@ if (soal.JenisSoal === "KATEGORI") {
   });
 }
 
-  semuaSoal.push(card);
+    semuaSoal.push(card);
+});
+
+indeksSoalAktif = 0;
+tampilkanSoal();
 });
 
 
