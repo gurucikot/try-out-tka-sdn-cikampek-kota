@@ -197,24 +197,7 @@ function kunciUjian() {
   statusUjian.textContent =
     "Waktu ujian habis. Jawaban telah dikunci.";
 }
-    tombolSelesaikan.addEventListener("click", () => {
-  const yakin = confirm(
-    "Apakah kamu yakin ingin menyelesaikan ujian?"
-  );
-
-  if (!yakin) return;
-
-  clearInterval(timerInterval);
-  kunciUjian();
-
-  document.getElementById("timer").textContent =
-    "UJIAN SELESAI";
-
-  statusUjian.textContent =
-    "Ujian telah diselesaikan.";
-
-  tombolSelesaikan.disabled = true;
-});
+   
     function mulaiTimer() {
   const timerElement = document.getElementById("timer");
 if (waktuTersisa <= 0) {
@@ -237,6 +220,7 @@ if (waktuTersisa <= 0) {
   return;
 }
     waktuTersisa--;
+  
   }, 1000);
 }
 const navigasiSoal = document.getElementById("navigasiSoal");
@@ -245,7 +229,25 @@ const navigasiNomor = document.getElementById("navigasiNomor");
 const tombolSebelumnya = document.getElementById("sebelumnya");
 const tombolBerikutnya = document.getElementById("berikutnya");
 const tombolSelesaikan = document.getElementById("selesaikanUjian");
+ tombolSelesaikan.addEventListener("click", () => {
+  const yakin = confirm(
+    "Apakah kamu yakin ingin menyelesaikan ujian?"
+  );
 
+  if (!yakin) return;
+
+  clearInterval(timerInterval);
+  kunciUjian();
+
+  document.getElementById("timer").textContent =
+    "UJIAN SELESAI";
+
+  statusUjian.textContent =
+    "Ujian telah diselesaikan.";
+
+  tombolSelesaikan.disabled = true;
+});
+    
 async function simpanJawaban(uid, soalId, card, jenisSoal) {
   const elemenJawaban = card.querySelectorAll(
     "input, select, textarea"
