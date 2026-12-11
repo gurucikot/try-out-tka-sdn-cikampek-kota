@@ -125,7 +125,7 @@
 
   import {
  getFirestore, doc, getDoc, collection,
-getDocs, query, where, setDoc, serverTimestamp
+getDocs, query, where, setDoc, serverTimestamp, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -147,7 +147,33 @@ getDocs, query, where, setDoc, serverTimestamp
 let indeksSoalAktif = 0;
 let waktuTersisa = 90 * 60;
 let timerInterval = null;
+const DURASI_UJIAN = 90 * 60;
+let waktuMulaiUjian = null;
 
+async function siapkanWaktuUjian(uid) {
+  const waktuRef = doc(db, "WaktuUjian", uid);
+  let waktuSnap = await getDoc(waktuRef);
+
+  if (!waktuSnap.exists()) {
+    await setDoc(waktuRef, {
+      UID: uid,
+      Mulai: serverTimestamp()
+    });
+
+    waktuSnap = await getDoc(waktuRef);
+  }
+
+  waktuMulaiUjian = waktuSnap.data().Mulai.toDate();
+
+  const sudahLewat = Math.floor(
+    (Date.now() - waktuMulaiUjian.getTime()) / 1000
+  );
+
+  waktuTersisa = Math.max(
+    0,
+    DURASI_UJIAN - sudahLewat
+  );
+}
 function mulaiTimer() {
   const timerElement = document.getElementById("timer");
 
@@ -164,7 +190,6 @@ function mulaiTimer() {
       timerElement.textContent = "WAKTU HABIS";
       return;
     }
-
     waktuTersisa--;
   }, 1000);
 }
@@ -557,6 +582,8 @@ await Promise.all(
 );
 indeksSoalAktif = 0;
 tampilkanSoal();
+
+await siapkanWaktuUjian(user.uid);
 mulaiTimer();
       } catch (error) {
         console.error(error);
