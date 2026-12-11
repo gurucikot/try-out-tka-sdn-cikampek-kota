@@ -1,0 +1,156 @@
+
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paket Try Out TKA</title>
+  <style>
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial,sans-serif;
+      background:#f3f6fb;
+      color:#183153;
+      padding:25px 16px;
+    }
+    .container{max-width:750px;margin:auto}
+    .header{
+      background:#1769aa;
+      color:white;
+      padding:25px;
+      border-radius:16px;
+      margin-bottom:22px;
+    }
+    .header h1{margin:0 0 8px;font-size:25px}
+    .header p{margin:0;line-height:1.5}
+    .student{
+      background:white;
+      padding:18px;
+      border-radius:12px;
+      margin-bottom:22px;
+      box-shadow:0 4px 15px #18315310;
+    }
+    .student p{margin:7px 0}
+    .packages{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:16px;
+    }
+    .package{
+      background:white;
+      padding:22px;
+      border-radius:14px;
+      box-shadow:0 4px 15px #18315310;
+    }
+    .package h2{font-size:19px;margin:0 0 10px}
+    .package p{color:#64748b;line-height:1.5}
+    button{
+      width:100%;
+      border:0;
+      padding:13px;
+      border-radius:9px;
+      background:#1769aa;
+      color:white;
+      font-weight:bold;
+      font-size:15px;
+      margin-top:10px;
+      cursor:pointer;
+    }
+    .logout{background:#64748b;margin-top:25px}
+    #status{color:#b42318;margin-top:15px}
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>TRY OUT TKA</h1>
+      <p>SDN CIKAMPEK KOTA<br>Selamat datang di ruang ujian digital!</p>
+    </header>
+
+    <section class="student">
+      <h3>Identitas Peserta</h3>
+      <p><b>Nama:</b> <span id="nama">Memuat...</span></p>
+      <p><b>Kelas:</b> <span id="kelas">Memuat...</span></p>
+    </section>
+
+    <h2>Pilih Paket Try Out</h2>
+
+    <section class="packages">
+      <article class="package">
+        <h2>Matematika</h2>
+        <p>Latihan kemampuan numerasi dan pemecahan masalah.</p>
+        <button type="button" disabled>Segera Hadir</button>
+      </article>
+
+      <article class="package">
+        <h2>Bahasa Indonesia</h2>
+        <p>Latihan kemampuan literasi dan pemahaman bacaan.</p>
+        <button type="button" disabled>Segera Hadir</button>
+      </article>
+    </section>
+
+    <div id="status"></div>
+    <button class="logout" id="logout">Keluar</button>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyASLWMX7BCXdda-gDuBu3f1sNI2wUA6NzY",
+      authDomain: "to-tka-sdn-cikampek-kota.firebaseapp.com",
+      projectId: "to-tka-sdn-cikampek-kota",
+      storageBucket: "to-tka-sdn-cikampek-kota.firebasestorage.app",
+      messagingSenderId: "377825976600",
+      appId: "1:377825976600:web:9ebee19a8b5d3a450bbe6d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = "./index.html";
+        return;
+      }
+
+      if (user.email === "gurucikot@tka-sdn-cikampek-kota.com") {
+        window.location.href = "./admin.html";
+        return;
+      }
+
+      try {
+        const ref = doc(db, "Siswa", user.uid);
+        const snap = await getDoc(ref);
+
+        if (!snap.exists()) {
+          document.getElementById("status").textContent =
+            "Data siswa tidak ditemukan. Hubungi Admin.";
+          return;
+        }
+
+        const data = snap.data();
+        document.getElementById("nama").textContent = data.Nama || "-";
+        document.getElementById("kelas").textContent = data.Kelas || "-";
+
+      } catch (error) {
+        document.getElementById("status").textContent =
+          "Gagal memuat identitas siswa.";
+      }
+    });
+
+    document.getElementById("logout").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "./index.html";
+    });
+  </script>
+</body>
+</html>
