@@ -630,6 +630,7 @@ function nilaiSoal(soal, kunci, jawaban) {
   return jumlah > 0 ? (benar / jumlah) * bobot : 0;
 }
 
+
 async function muatRekapUjian() {
   const daftar = document.getElementById("daftarHasil");
   const status = document.getElementById("statusPenilaian");
@@ -668,7 +669,8 @@ async function muatRekapUjian() {
       return;
     }
 
-    for (const item of ujianSelesai) {
+    for (let i = 0; i < ujianSelesai.length; i++) {
+      const item = ujianSelesai[i];
       const uid = item.id;
       const siswa = dataSiswa[uid] || {};
       const hasil = dataHasil[uid];
@@ -680,7 +682,7 @@ async function muatRekapUjian() {
         : "Belum dinilai";
 
       const values = [
-        String(ujianSelesai.indexOf(item) + 1),
+        String(i + 1),
         siswa.Nama || "-",
         siswa.Kelas || "-",
         "SELESAI",
@@ -694,24 +696,20 @@ async function muatRekapUjian() {
       });
 
       const aksi = document.createElement("td");
-      const tombol = document.createElement("button");
 
+      const tombol = document.createElement("button");
       tombol.className = "primary";
       tombol.style.marginTop = "0";
       tombol.textContent = hasil ? "Nilai Ulang" : "Proses Penilaian";
 
       tombol.addEventListener("click", async () => {
-        if (!confirm(
-          "Proses penilaian untuk " + (siswa.Nama || uid) + "?"
-        )) return;
+        if (!confirm("Proses penilaian untuk " + (siswa.Nama || uid) + "?")) return;
 
         tombol.disabled = true;
         tombol.textContent = "Menilai...";
 
         try {
-          const soalSnap = await getDocs(
-            collection(db, "BankSoal")
-          );
+          const soalSnap = await getDocs(collection(db, "BankSoal"));
 
           const soalSiswa = soalSnap.docs
             .map(d => ({ id: d.id, ...d.data() }))
@@ -747,9 +745,7 @@ async function muatRekapUjian() {
             );
 
             if (!kunciSnap.exists()) {
-              throw new Error(
-                "Kunci soal tidak ditemukan: " + soal.id
-              );
+              throw new Error("Kunci soal tidak ditemukan: " + soal.id);
             }
 
             const skor = nilaiSoal(
@@ -794,72 +790,74 @@ async function muatRekapUjian() {
         }
       });
 
-     
-const tombolDetail = document.createElement("button");
-tombolDetail.className = "secondary";
-tombolDetail.textContent = "Detail";
-tombolDetail.style.marginTop = "0";
+      const tombolDetail = document.createElement("button");
+      tombolDetail.className = "secondary";
+      tombolDetail.textContent = "Detail";
+      tombolDetail.style.marginTop = "0";
 
-tombolDetail.addEventListener("click", async () => {
-  try {
-    const soalSnap = await getDocs(collection(db, "BankSoal"));
-    const soalSiswa = soalSnap.docs
-      .map(d => ({ id: d.id, ...d.data() }))
-      .filter(soal =>
-        soal.Aktif === true &&
-        soal.Kelas === String(siswa.Kelas) &&
-        soal.Mapel === "Matematika"
-      );
+      tombolDetail.addEventListener("click", async () => {
+        try {
+          const soalSnap = await getDocs(collection(db, "BankSoal"));
 
-    const jawabanSnap = await getDocs(
-      collection(db, "JawabanUjian", uid, "Soal")
-    );
+          const soalSiswa = soalSnap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .filter(soal =>
+              soal.Aktif === true &&
+              soal.Kelas === String(siswa.Kelas) &&
+              soal.Mapel === "Matematika"
+            );
 
-    const jawabanSiswa = {};
-    jawabanSnap.forEach(d => {
-      jawabanSiswa[d.id] = d.data().Jawaban || {};
-    });
+          const jawabanSnap = await getDocs(
+            collection(db, "JawabanUjian", uid, "Soal")
+          );
 
-    let laporan = "DETAIL HASIL UJIAN\n";
-    laporan += "Nama: " + (siswa.Nama || "-") + "\n";
-    laporan += "Kelas: " + (siswa.Kelas || "-") + "\n\n";
+          const jawabanSiswa = {};
+          jawabanSnap.forEach(d => {
+            jawabanSiswa[d.id] = d.data().Jawaban || {};
+          });
 
-    for (let i = 0; i < soalSiswa.length; i++) {
-      const soal = soalSiswa[i];
-      const kunciSnap = await getDoc(doc(db, "KunciSoal", soal.id));
-      const kunci = kunciSnap.exists()
-        ? kunciSnap.data().KunciJawaban || {}
-        : {};
+          let laporan = "DETAIL HASIL UJIAN\n";
+          laporan += "Nama: " + (siswa.Nama || "-") + "\n";
+          laporan += "Kelas: " + (siswa.Kelas || "-") + "\n\n";
 
-      const jawaban = jawabanSiswa[soal.id] || {};
+          for (let j = 0; j < soalSiswa.length; j++) {
+            const soal = soalSiswa[j];
+            const kunciSnap = await getDoc(
+              doc(db, "KunciSoal", soal.id)
+            );
 
-      laporan += "SOAL " + (i + 1) + "\n";
-      laporan += soal.Pertanyaan + "\n";
-      laporan += "Jawaban siswa: " +
-        JSON.stringify(jawaban) + "\n";
-      laporan += "Kunci jawaban: " +
-        JSON.stringify(kunci) + "\n";
+            const kunci = kunciSnap.exists()
+              ? kunciSnap.data().KunciJawaban || {}
+              : {};
 
-      if (kunciSnap.exists() && kunciSnap.data().Pembahasan) {
-        laporan += "Pembahasan: " +
-          kunciSnap.data().Pembahasan + "\n";
-      }
+            const jawaban = jawabanSiswa[soal.id] || {};
 
-      laporan += "\n--------------------\n\n";
+            laporan += "SOAL " + (j + 1) + "\n";
+            laporan += soal.Pertanyaan + "\n";
+            laporan += "Jawaban siswa: " + JSON.stringify(jawaban) + "\n";
+            laporan += "Kunci jawaban: " + JSON.stringify(kunci) + "\n";
+
+            if (kunciSnap.exists() && kunciSnap.data().Pembahasan) {
+              laporan += "Pembahasan: " +
+                kunciSnap.data().Pembahasan + "\n";
+            }
+
+            laporan += "\n--------------------\n\n";
+          }
+
+          alert(laporan);
+
+        } catch (error) {
+          console.error(error);
+          alert("Gagal memuat detail: " + error.message);
+        }
+      });
+
+      aksi.append(tombol, tombolDetail);
+      tr.appendChild(aksi);
+      daftar.appendChild(tr);
     }
 
-    alert(laporan);
-  } catch (error) {
-    console.error(error);
-    alert("Gagal memuat detail: " + error.message);
-  }
-});
-
-aksi.appendChild(tombol);
-aksi.appendChild(tombolDetail);
-tr.appendChild(aksi);
-daftar.appendChild(tr);
-}
     status.textContent =
       ujianSelesai.length + " siswa sudah menyelesaikan ujian.";
 
@@ -871,6 +869,7 @@ daftar.appendChild(tr);
       "<tr><td colspan='6'>Terjadi kesalahan.</td></tr>";
   }
 }
+
 
 document.getElementById("refreshHasil")
   .addEventListener("click", muatRekapUjian);
