@@ -224,7 +224,7 @@ import {
   getAuth,onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore,collection,getDocs,doc,setDoc,deleteDoc,
+  getFirestore,collection,getDocs,getDoc,doc,setDoc,deleteDoc,
 addDoc,serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -253,6 +253,7 @@ const cancelButton = document.getElementById("cancelButton");
 
 let adminReady = false;
 let editing = false;
+let editingQuestionId = null;
 
 function showStatus(message) {
   statusBox.textContent = message;
@@ -386,7 +387,44 @@ async function loadQuestions() {
       const editButton = document.createElement("button");
       editButton.className = "secondary";
       editButton.textContent = "Edit";
-      editButton.disabled = true;
+      
+editButton.addEventListener("click", async () => {
+  try {
+    const keyRef = doc(db, "KunciSoal", soal.id);
+    const keySnap = await getDoc(keyRef);
+
+    if (!keySnap.exists()) {
+      alert("Kunci jawaban soal tidak ditemukan.");
+      return;
+    }
+
+    const keyData = keySnap.data();
+
+    document.getElementById("mapel").value = soal.Mapel || "";
+    document.getElementById("kelasSoal").value = soal.Kelas || "";
+    document.getElementById("jenisSoal").value = soal.JenisSoal || "";
+    document.getElementById("pertanyaan").value = soal.Pertanyaan || "";
+    document.getElementById("kontenSoal").value = soal.Konten || "";
+    document.getElementById("kunciSoal").value =
+      keyData.KunciJawaban || "";
+    document.getElementById("pembahasan").value =
+      keyData.Pembahasan || "";
+    document.getElementById("bobotSoal").value = soal.Bobot || 1;
+
+    editingQuestionId = soal.id;
+
+    questionForm.querySelector("button[type='submit']").textContent =
+      "Simpan Perubahan";
+
+    questionForm.scrollIntoView({ behavior: "smooth" });
+    questionStatus.textContent = "Sedang mengedit soal.";
+
+  } catch (error) {
+    console.error(error);
+    alert("Gagal membuka soal untuk diedit.");
+  }
+});
+
 
       const deleteButton = document.createElement("button");
       deleteButton.className = "danger";
@@ -482,7 +520,9 @@ questionForm.addEventListener("submit", async (event) => {
   questionStatus.textContent = "Menyimpan soal...";
 
   try {
-    const soalRef = doc(collection(db, "BankSoal"));
+    const soalRef = editingQuestionId
+  ? doc(db, "BankSoal", editingQuestionId)
+  : doc(collection(db, "BankSoal"));
 
     await setDoc(soalRef, {
       Mapel: mapel,
@@ -502,6 +542,9 @@ questionForm.addEventListener("submit", async (event) => {
     });
 
     questionForm.reset();
+    editingQuestionId = null;
+questionForm.querySelector("button[type='submit']").textContent =
+  "Simpan Soal";
     document.getElementById("bobotSoal").value = 1;
     questionStatus.textContent = "Soal berhasil disimpan!";
 
