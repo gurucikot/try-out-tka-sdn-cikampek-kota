@@ -200,11 +200,6 @@ async function siapkanWaktuUjian(uid) {
 }
 
 
-  if (dataWaktu.Status === "SELESAI") {
-    waktuTersisa = 0;
-    return false;
-  }
-
   waktuMulaiUjian = dataWaktu.Mulai.toDate();
 
   const sudahLewat = Math.floor(
