@@ -94,6 +94,83 @@ th{background:#f1f5f9}
       </table>
     </div>
   </section>
+
+<section class="card">
+  <h2>Bank Soal TKA</h2>
+  <p>Buat dan kelola soal Matematika maupun Bahasa Indonesia.</p>
+
+  <form id="questionForm">
+    <div class="form-grid">
+      <div>
+        <label for="mapel">Mata Pelajaran</label>
+        <select id="mapel" required>
+          <option value="">Pilih mapel</option>
+          <option value="Matematika">Matematika</option>
+          <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="kelasSoal">Kelas</label>
+        <select id="kelasSoal" required>
+          <option value="">Pilih kelas</option>
+          <option value="5">Kelas 5</option>
+          <option value="6">Kelas 6</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="jenisSoal">Jenis Soal</label>
+        <select id="jenisSoal" required>
+          <option value="">Pilih jenis soal</option>
+          <option value="PG">Pilihan Ganda</option>
+          <option value="PGK">Pilihan Ganda Kompleks</option>
+          <option value="BENAR_SALAH">Benar/Salah</option>
+          <option value="MENJODOHKAN">Menjodohkan</option>
+          <option value="ISIAN">Isian Singkat</option>
+          <option value="KATEGORI">Kategori</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:15px">
+      <label for="pertanyaan">Pertanyaan / Stimulus</label>
+      <textarea id="pertanyaan" required rows="4"
+        placeholder="Tuliskan pertanyaan atau bacaan soal..."
+        style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:15px Arial"></textarea>
+    </div>
+
+    <div style="margin-top:15px">
+      <label for="kontenSoal">Isi Soal Tambahan</label>
+      <textarea id="kontenSoal" rows="5"
+        placeholder="Isi pilihan, pernyataan, pasangan, atau kategori sesuai jenis soal..."
+        style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:15px Arial"></textarea>
+    </div>
+
+    <div style="margin-top:15px">
+      <label for="kunciSoal">Kunci Jawaban</label>
+      <textarea id="kunciSoal" required rows="3"
+        placeholder="Kunci jawaban soal..."
+        style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:15px Arial"></textarea>
+    </div>
+
+    <div style="margin-top:15px">
+      <label for="pembahasan">Pembahasan (Opsional)</label>
+      <textarea id="pembahasan" rows="3"
+        placeholder="Tuliskan pembahasan soal..."
+        style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:15px Arial"></textarea>
+    </div>
+
+    <div style="margin-top:15px">
+      <label for="bobotSoal">Bobot Nilai</label>
+      <input id="bobotSoal" type="number" min="1" value="1" required>
+    </div>
+
+    <button class="primary" type="submit">Simpan Soal</button>
+  </form>
+
+  <p id="questionStatus"></p>
+</section>
 </main>
 
 <script type="module">
@@ -102,7 +179,8 @@ import {
   getAuth,onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore,collection,getDocs,doc,setDoc,deleteDoc
+  getFirestore,collection,getDocs,doc,setDoc,deleteDoc,
+addDoc,serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -252,6 +330,65 @@ form.addEventListener("submit", async (event) => {
 });
 
 cancelButton.addEventListener("click",resetForm);
+
+const questionForm = document.getElementById("questionForm");
+const questionStatus = document.getElementById("questionStatus");
+
+questionForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!adminReady) return;
+
+  const mapel = document.getElementById("mapel").value;
+  const kelas = document.getElementById("kelasSoal").value;
+  const jenis = document.getElementById("jenisSoal").value;
+  const pertanyaan = document.getElementById("pertanyaan").value.trim();
+  const konten = document.getElementById("kontenSoal").value.trim();
+  const kunci = document.getElementById("kunciSoal").value.trim();
+  const pembahasan = document.getElementById("pembahasan").value.trim();
+  const bobot = Number(document.getElementById("bobotSoal").value);
+
+  if (!mapel || !kelas || !jenis || !pertanyaan || !kunci || bobot < 1) {
+    questionStatus.textContent = "Lengkapi data soal terlebih dahulu.";
+    return;
+  }
+
+  const submitButton = questionForm.querySelector("button[type='submit']");
+  submitButton.disabled = true;
+  questionStatus.textContent = "Menyimpan soal...";
+
+  try {
+    const soalRef = doc(collection(db, "BankSoal"));
+
+    await setDoc(soalRef, {
+      Mapel: mapel,
+      Kelas: kelas,
+      JenisSoal: jenis,
+      Pertanyaan: pertanyaan,
+      Konten: konten,
+      Bobot: bobot,
+      Aktif: true,
+      DibuatPada: serverTimestamp()
+    });
+
+    await setDoc(doc(db, "KunciSoal", soalRef.id), {
+      KunciJawaban: kunci,
+      Pembahasan: pembahasan,
+      DibuatPada: serverTimestamp()
+    });
+
+    questionForm.reset();
+    document.getElementById("bobotSoal").value = 1;
+    questionStatus.textContent = "Soal berhasil disimpan!";
+
+  } catch (error) {
+    console.error(error);
+    questionStatus.textContent =
+      "Gagal menyimpan soal. Periksa koneksi dan Rules Firestore.";
+  } finally {
+    submitButton.disabled = false;
+  }
+});
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
