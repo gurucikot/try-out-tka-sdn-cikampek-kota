@@ -169,7 +169,14 @@ async function siapkanWaktuUjian(uid) {
     waktuSnap = await getDoc(waktuRef);
   }
 
-  waktuMulaiUjian = waktuSnap.data().Mulai.toDate();
+  const dataWaktu = waktuSnap.data();
+
+  if (dataWaktu.Status === "SELESAI") {
+    waktuTersisa = 0;
+    return false;
+  }
+
+  waktuMulaiUjian = dataWaktu.Mulai.toDate();
 
   const sudahLewat = Math.floor(
     (Date.now() - waktuMulaiUjian.getTime()) / 1000
@@ -179,6 +186,8 @@ async function siapkanWaktuUjian(uid) {
     0,
     DURASI_UJIAN - sudahLewat
   );
+
+  return true;
 }
 function kunciUjian() {
   document.querySelectorAll(
@@ -632,8 +641,16 @@ await Promise.all(
 indeksSoalAktif = 0;
 tampilkanSoal();
 
-await siapkanWaktuUjian(user.uid);
-mulaiTimer();
+const ujianAktif = await siapkanWaktuUjian(user.uid);
+
+if (ujianAktif) {
+  mulaiTimer();
+} else {
+  document.getElementById("timer").textContent = "UJIAN SELESAI";
+  kunciUjian();
+  statusUjian.textContent = "Ujian ini sudah diselesaikan.";
+  tombolSelesaikan.disabled = true;
+}
       } catch (error) {
         console.error(error);
         statusUjian.textContent =
