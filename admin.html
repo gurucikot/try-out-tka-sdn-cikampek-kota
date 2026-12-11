@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard Admin - Try Out TKA</title>
-<style>
+<style>id="daftarHasil"
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#183153}
 header{background:#1769aa;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center}
@@ -234,11 +234,12 @@ th{background:#f1f5f9}
       <thead>
         <tr>
           <th>No.</th>
-          <th>Nama Siswa</th>
-          <th>Kelas</th>
-          <th>Status</th>
-          <th>Nilai</th>
-          <th>Aksi</th>
+         <th>Nama Siswa</th>
+<th>Kelas</th>
+<th>Mapel</th>
+<th>Status</th>
+<th>Nilai</th>
+<th>Aksi</th>
         </tr>
       </thead>
       <tbody id="daftarHasil">
@@ -373,7 +374,7 @@ async function loadQuestions() {
   const listStatus = document.getElementById("listQuestionStatus");
 
   questionList.innerHTML =
-    "<tr><td colspan='6'>Memuat soal...</td></tr>";
+    "<tr><td colspan='7'>Memuat soal...</td></tr>";
 
   try {
     const snapshot = await getDocs(collection(db, "BankSoal"));
@@ -392,7 +393,7 @@ async function loadQuestions() {
 
     if (questions.length === 0) {
       questionList.innerHTML =
-        "<tr><td colspan='6'>Belum ada soal.</td></tr>";
+        "<tr><td colspan='7'>Belum ada soal.</td></tr>";
       listStatus.textContent = "";
       return;
     }
@@ -544,7 +545,7 @@ deleteButton.addEventListener("click", async () => {
   } catch (error) {
     console.error(error);
     questionList.innerHTML =
-      "<tr><td colspan='6'>Gagal memuat soal.</td></tr>";
+      "<tr><td colspan='7'>Gagal memuat soal.</td></tr>";
     listStatus.textContent = "Periksa Rules Firestore.";
   }
 }
@@ -638,7 +639,7 @@ async function muatRekapUjian() {
   const status = document.getElementById("statusPenilaian");
 
   daftar.innerHTML =
-    "<tr><td colspan='6'>Memuat data...</td></tr>";
+    "<tr><td colspan='7'>Memuat data...</td></tr>";
 
   try {
     const [siswaSnap, waktuSnap, hasilSnap] =
@@ -666,7 +667,7 @@ async function muatRekapUjian() {
 
     if (ujianSelesai.length === 0) {
       daftar.innerHTML =
-        "<tr><td colspan='6'>Belum ada siswa menyelesaikan ujian.</td></tr>";
+        "<tr><td colspan='7'>Belum ada siswa menyelesaikan ujian.</td></tr>";
       status.textContent = "";
       return;
     }
@@ -891,7 +892,7 @@ const values = [
     status.textContent =
       "Gagal memuat rekap. Periksa Rules Firestore.";
     daftar.innerHTML =
-      "<tr><td colspan='6'>Terjadi kesalahan.</td></tr>";
+      "<tr><td colspan='7'>Terjadi kesalahan.</td></tr>";
   }
 }
 
@@ -933,10 +934,23 @@ async function exportRekapExcel() {
 
     waktuSnap.docs
       .filter(item => item.data().Status === "SELESAI")
-      .forEach(item => {
-        const uid = item.id;
-        const siswa = siswaData[uid] || {};
-        const hasil = hasilData[uid] || {};
+     .forEach(item => {
+  const dataWaktu = item.data();
+
+  const uid = dataWaktu.UID || item.id;
+  const mapel = dataWaktu.Mapel || "Matematika";
+
+  const kodeMapel = mapel === "Bahasa Indonesia"
+    ? "Bahasa_Indonesia"
+    : "Matematika";
+
+  const hasilId = `${uid}_${kodeMapel}`;
+
+  const siswa = siswaData[uid] || {};
+
+  const hasil = hasilData[hasilId] || (
+    mapel === "Matematika" ? hasilData[uid] || {} : {}
+  );
 
         baris.push([
           nomor++,
