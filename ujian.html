@@ -1,70 +1,163 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ujian TKA - SDN Cikampek Kota</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: 20px;
+      padding: 20px 16px;
       font-family: Arial, sans-serif;
-      background: #f1f5f9;
-      color: #1e293b;
+      background: #f3f6fb;
+      color: #183153;
     }
 
     .container {
       max-width: 850px;
-      margin: 30px auto;
-      background: white;
-      padding: 25px;
-      border-radius: 12px;
-      box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+      margin: auto;
     }
 
-    h1 {
-      color: #1d4ed8;
+    .header, .student, .question {
+      background: white;
+      padding: 22px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 15px #18315310;
+    }
+
+    .header {
+      background: #1769aa;
+      color: white;
       text-align: center;
     }
 
-    .info {
-      background: #eff6ff;
-      padding: 15px;
+    .question h3 { line-height: 1.5; }
+
+    button {
+      border: 0;
+      padding: 12px 18px;
       border-radius: 8px;
-      margin-bottom: 20px;
+      background: #1769aa;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
     }
 
     .status {
       text-align: center;
-      color: #64748b;
       padding: 20px;
+      color: #64748b;
     }
   </style>
 </head>
 
 <body>
+  <main class="container">
+    <header class="header">
+      <h1>UJIAN TKA</h1>
+      <p>SDN CIKAMPEK KOTA</p>
+    </header>
 
-  <div class="container">
-    <h1>UJIAN TKA</h1>
-    <h3 style="text-align:center">
-      SDN CIKAMPEK KOTA
-    </h3>
-
-    <div class="info">
+    <section class="student">
+      <h3>Identitas Peserta</h3>
       <p>Nama: <span id="namaSiswa">Memuat...</span></p>
       <p>Kelas: <span id="kelasSiswa">Memuat...</span></p>
-    </div>
+    </section>
 
-    <div id="statusUjian" class="status">
-      Halaman ujian sedang disiapkan...
-    </div>
-  </div>
+    <section class="question">
+      <h2>Soal Ujian</h2>
+      <div id="statusUjian" class="status">
+        Menghubungkan ke sistem ujian...
+      </div>
+      <div id="daftarSoal"></div>
+    </section>
+  </main>
 
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+    import {
+      getAuth, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    import {
+      getFirestore, doc, getDoc, collection,
+      getDocs, query, where
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyASLWMX7BCXdda-gDuBu3f1sNI2wUA6NzY",
+      authDomain: "to-tka-sdn-cikampek-kota.firebaseapp.com",
+      projectId: "to-tka-sdn-cikampek-kota",
+      storageBucket: "to-tka-sdn-cikampek-kota.firebasestorage.app",
+      messagingSenderId: "377825976600",
+      appId: "1:377825976600:web:9ebee19a8b5d3a450bbe6d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const statusUjian = document.getElementById("statusUjian");
+    const daftarSoal = document.getElementById("daftarSoal");
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = "./index.html";
+        return;
+      }
+
+      if (user.email === "gurucikot@tka-sdn-cikampek-kota.com") {
+        window.location.href = "./admin.html";
+        return;
+      }
+
+      try {
+        const siswaRef = doc(db, "Siswa", user.uid);
+        const siswaSnap = await getDoc(siswaRef);
+
+        if (!siswaSnap.exists()) {
+          statusUjian.textContent = "Data siswa tidak ditemukan.";
+          return;
+        }
+
+        const siswa = siswaSnap.data();
+
+        document.getElementById("namaSiswa").textContent =
+          siswa.Nama || "-";
+
+        document.getElementById("kelasSiswa").textContent =
+          siswa.Kelas || "-";
+
+        const soalQuery = query(
+          collection(db, "BankSoal"),
+          where("Aktif", "==", true),
+          where("Kelas", "==", String(siswa.Kelas)),
+          where("Mapel", "==", "Matematika")
+        );
+
+        const soalSnap = await getDocs(soalQuery);
+
+        if (soalSnap.empty) {
+          statusUjian.textContent =
+            "Belum ada soal Matematika yang tersedia.";
+          return;
+        }
+
+        statusUjian.textContent =
+          "Soal berhasil dimuat. Jumlah soal: " + soalSnap.size;
+
+      } catch (error) {
+        console.error(error);
+        statusUjian.textContent =
+          "Gagal memuat soal. Periksa koneksi dan Rules Firestore.";
+      }
+    });
+  </script>
 </body>
 </html>
