@@ -93,10 +93,10 @@
       getAuth, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-    import {
-      getFirestore, doc, getDoc, collection,
-      getDocs, query, where
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import {
+ getFirestore, doc, getDoc, collection,
+getDocs, query, where, setDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyASLWMX7BCXdda-gDuBu3f1sNI2wUA6NzY",
@@ -120,7 +120,89 @@ const navigasiSoal = document.getElementById("navigasiSoal");
 const nomorSoal = document.getElementById("nomorSoal");
 const tombolSebelumnya = document.getElementById("sebelumnya");
 const tombolBerikutnya = document.getElementById("berikutnya");
-function tampilkanSoal() {
+async function simpanJawaban(uid, soalId, card, jenisSoal) {
+  const elemenJawaban = card.querySelectorAll(
+    "input, select, textarea"
+  );
+
+  const jawaban = {};
+  const kelompok = {};
+
+  elemenJawaban.forEach((elemen) => {
+    if (!kelompok[elemen.name]) {
+      kelompok[elemen.name] = [];
+    }
+async function muatJawaban(uid, soalId, card) {
+  try {
+    const jawabanRef = doc(
+      db, "JawabanUjian", uid, "Soal", soalId
+    );
+
+    const jawabanSnap = await getDoc(jawabanRef);
+
+    if (!jawabanSnap.exists()) return;
+
+    const data = jawabanSnap.data().Jawaban || {};
+
+    Object.entries(data).forEach(([nama, nilai]) => {
+      const elemen = card.querySelectorAll(
+        `[name="${nama}"]`
+      );
+
+      elemen.forEach(input => {
+        if (input.type === "checkbox") {
+          input.checked = Array.isArray(nilai)
+            && nilai.includes(input.value);
+        } else if (input.type === "radio") {
+          input.checked = input.value === nilai;
+        } else {
+          input.value = nilai;
+        }
+      });
+    });
+
+  } catch (error) {
+    console.error("Gagal memuat jawaban:", error);
+  }
+}
+    kelompok[elemen.name].push(elemen);
+  });
+
+  Object.entries(kelompok).forEach(([nama, elemen]) => {
+    const pertama = elemen[0];
+
+    if (pertama.type === "checkbox") {
+      jawaban[nama] = elemen
+        .filter(item => item.checked)
+        .map(item => item.value);
+    } else if (pertama.type === "radio") {
+      const terpilih = elemen.find(item => item.checked);
+      jawaban[nama] = terpilih ? terpilih.value : "";
+    } else {
+      jawaban[nama] = pertama.value;
+    }
+  });
+
+  try {
+    await setDoc(
+      doc(db, "JawabanUjian", uid, "Soal", soalId),
+      {
+        UID: uid,
+        SoalID: soalId,
+        JenisSoal: jenisSoal,
+        Jawaban: jawaban,
+        DiubahPada: serverTimestamp()
+      },
+      { merge: true }
+    );
+
+    console.log("Jawaban berhasil disimpan:", soalId);
+
+  } catch (error) {
+    console.error("Gagal menyimpan jawaban:", error);
+  }
+}
+    function tampilkanSoal() {
   daftarSoal.innerHTML = "";
 
   const soalAktif = semuaSoal[indeksSoalAktif];
@@ -355,10 +437,27 @@ if (soal.JenisSoal === "KATEGORI") {
     card.appendChild(baris);
   });
 }
-
+card.querySelectorAll("input, select, textarea").forEach(elemen => {
+  elemen.addEventListener("change", () => {
+    simpanJawaban(
+      user.uid,
+      docSoal.id,
+      card,
+      soal.JenisSoal
+    );
+  });
+});
     semuaSoal.push(card);
 });
-
+await Promise.all(
+  soalSnap.docs.map((docSoal, index) =>
+    muatJawaban(
+      user.uid,
+      docSoal.id,
+      semuaSoal[index]
+    )
+  )
+);
 indeksSoalAktif = 0;
 tampilkanSoal();
 
