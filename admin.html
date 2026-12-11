@@ -217,6 +217,34 @@ th{background:#f1f5f9}
 
   <p id="questionStatus"></p>
 </section>
+  <section class="card">
+  <h2>Penilaian dan Rekap Nilai</h2>
+  <p>Daftar siswa yang sudah menyelesaikan ujian.</p>
+
+  <button class="primary" type="button" id="refreshHasil">
+    Muat Ulang Data Ujian
+  </button>
+
+  <p id="statusPenilaian"></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No.</th>
+          <th>Nama Siswa</th>
+          <th>Kelas</th>
+          <th>Status</th>
+          <th>Nilai</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="daftarHasil">
+        <tr><td colspan="6">Menunggu data ujian...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
 </main>
 
 <script type="module">
@@ -518,6 +546,273 @@ deleteButton.addEventListener("click", async () => {
     listStatus.textContent = "Periksa Rules Firestore.";
   }
 }
+
+function normalisasiJawaban(nilai) {
+  return String(nilai ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+function jawabanSama(a, b) {
+  return normalisasiJawaban(a) === normalisasiJawaban(b);
+}
+
+function nilaiSoal(soal, kunci, jawaban) {
+  const jenis = soal.JenisSoal;
+  const bobot = Number(soal.Bobot) || 1;
+  const kunciData = kunci.KunciJawaban || {};
+  let benar = 0;
+  let jumlah = 0;
+
+  if (jenis === "PG") {
+    return (jawaban["jawaban-" + soal.id] ===
+      (kunciData.Jawaban || [])[0]) ? bobot : 0;
+  }
+
+  if (jenis === "PGK") {
+    const pilihan = jawaban["jawaban-" + soal.id] || [];
+    const kunciBenar = kunciData.Jawaban || [];
+
+    const a = [...pilihan].sort();
+    const b = [...kunciBenar].sort();
+
+    return JSON.stringify(a) === JSON.stringify(b)
+      ? bobot : 0;
+  }
+
+  if (jenis === "ISIAN") {
+    return jawabanSama(
+      jawaban["jawaban-" + soal.id],
+      kunciData.Jawaban
+    ) ? bobot : 0;
+  }
+
+  if (jenis === "BENAR_SALAH") {
+    const kunciBenar = kunciData.Jawaban || [];
+    jumlah = kunciBenar.length;
+
+    kunciBenar.forEach((nilai, i) => {
+      if (jawaban["jawaban-" + soal.id + "-" + i] === nilai) {
+        benar++;
+      }
+    });
+  }
+
+  if (jenis === "MENJODOHKAN") {
+    const kunciBenar = kunciData.PasanganBenar || [];
+    jumlah = kunciBenar.length;
+
+    kunciBenar.forEach((nilai, i) => {
+      if (jawabanSama(
+        jawaban["jawaban-" + soal.id + "-" + i],
+        nilai
+      )) {
+        benar++;
+      }
+    });
+  }
+
+  if (jenis === "KATEGORI") {
+    const kunciBenar = kunciData.Jawaban || [];
+    jumlah = kunciBenar.length;
+
+    kunciBenar.forEach((nilai, i) => {
+      if (jawabanSama(
+        jawaban["jawaban-" + soal.id + "-" + i],
+        nilai
+      )) {
+        benar++;
+      }
+    });
+  }
+
+  return jumlah > 0 ? (benar / jumlah) * bobot : 0;
+}
+
+async function muatRekapUjian() {
+  const daftar = document.getElementById("daftarHasil");
+  const status = document.getElementById("statusPenilaian");
+
+  daftar.innerHTML =
+    "<tr><td colspan='6'>Memuat data...</td></tr>";
+
+  try {
+    const [siswaSnap, waktuSnap, hasilSnap] =
+      await Promise.all([
+        getDocs(collection(db, "Siswa")),
+        getDocs(collection(db, "WaktuUjian")),
+        getDocs(collection(db, "HasilUjian"))
+      ]);
+
+    const dataSiswa = {};
+    siswaSnap.forEach(item => {
+      dataSiswa[item.id] = item.data();
+    });
+
+    const dataHasil = {};
+    hasilSnap.forEach(item => {
+      dataHasil[item.id] = item.data();
+    });
+
+    daftar.replaceChildren();
+
+    const ujianSelesai = waktuSnap.docs.filter(item =>
+      item.data().Status === "SELESAI"
+    );
+
+    if (ujianSelesai.length === 0) {
+      daftar.innerHTML =
+        "<tr><td colspan='6'>Belum ada siswa menyelesaikan ujian.</td></tr>";
+      status.textContent = "";
+      return;
+    }
+
+    for (const item of ujianSelesai) {
+      const uid = item.id;
+      const siswa = dataSiswa[uid] || {};
+      const hasil = dataHasil[uid];
+
+      const tr = document.createElement("tr");
+
+      const nilai = hasil
+        ? Number(hasil.Nilai).toFixed(2)
+        : "Belum dinilai";
+
+      const values = [
+        String(ujianSelesai.indexOf(item) + 1),
+        siswa.Nama || "-",
+        siswa.Kelas || "-",
+        "SELESAI",
+        nilai
+      ];
+
+      values.forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+
+      const aksi = document.createElement("td");
+      const tombol = document.createElement("button");
+
+      tombol.className = "primary";
+      tombol.style.marginTop = "0";
+      tombol.textContent = hasil ? "Nilai Ulang" : "Proses Penilaian";
+
+      tombol.addEventListener("click", async () => {
+        if (!confirm(
+          "Proses penilaian untuk " + (siswa.Nama || uid) + "?"
+        )) return;
+
+        tombol.disabled = true;
+        tombol.textContent = "Menilai...";
+
+        try {
+          const soalSnap = await getDocs(
+            collection(db, "BankSoal")
+          );
+
+          const soalSiswa = soalSnap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .filter(soal =>
+              soal.Aktif === true &&
+              soal.Kelas === String(siswa.Kelas) &&
+              soal.Mapel === "Matematika"
+            );
+
+          if (soalSiswa.length === 0) {
+            throw new Error("Tidak ada soal aktif untuk kelas ini.");
+          }
+
+          const jawabanSnap = await getDocs(
+            collection(db, "JawabanUjian", uid, "Soal")
+          );
+
+          const jawabanSiswa = {};
+          jawabanSnap.forEach(d => {
+            jawabanSiswa[d.id] = d.data().Jawaban || {};
+          });
+
+          let totalBobot = 0;
+          let totalNilai = 0;
+          let jumlahBenar = 0;
+
+          for (const soal of soalSiswa) {
+            const bobot = Number(soal.Bobot) || 1;
+            totalBobot += bobot;
+
+            const kunciSnap = await getDoc(
+              doc(db, "KunciSoal", soal.id)
+            );
+
+            if (!kunciSnap.exists()) {
+              throw new Error(
+                "Kunci soal tidak ditemukan: " + soal.id
+              );
+            }
+
+            const skor = nilaiSoal(
+              soal,
+              kunciSnap.data(),
+              jawabanSiswa[soal.id] || {}
+            );
+
+            totalNilai += skor;
+
+            if (Math.abs(skor - bobot) < 0.000001) {
+              jumlahBenar++;
+            }
+          }
+
+          const nilaiAkhir = totalBobot > 0
+            ? Number((totalNilai / totalBobot * 100).toFixed(2))
+            : 0;
+
+          await setDoc(doc(db, "HasilUjian", uid), {
+            UID: uid,
+            Nama: siswa.Nama || "-",
+            Kelas: String(siswa.Kelas || ""),
+            Mapel: "Matematika",
+            JumlahSoal: soalSiswa.length,
+            JumlahBenar: jumlahBenar,
+            PoinDiperoleh: Number(totalNilai.toFixed(2)),
+            TotalBobot: totalBobot,
+            Nilai: nilaiAkhir,
+            SelesaiPada: item.data().SelesaiPada || null,
+            DinilaiPada: serverTimestamp()
+          });
+
+          alert("Penilaian berhasil!\nNilai: " + nilaiAkhir);
+          await muatRekapUjian();
+
+        } catch (error) {
+          console.error(error);
+          alert("Gagal menilai: " + error.message);
+          tombol.disabled = false;
+          tombol.textContent = "Coba Lagi";
+        }
+      });
+
+      aksi.appendChild(tombol);
+      tr.appendChild(aksi);
+      daftar.appendChild(tr);
+    }
+
+    status.textContent =
+      ujianSelesai.length + " siswa sudah menyelesaikan ujian.";
+
+  } catch (error) {
+    console.error(error);
+    status.textContent =
+      "Gagal memuat rekap. Periksa Rules Firestore.";
+    daftar.innerHTML =
+      "<tr><td colspan='6'>Terjadi kesalahan.</td></tr>";
+  }
+}
+
+document.getElementById("refreshHasil")
+  .addEventListener("click", muatRekapUjian);
 
 function resetForm() {
   form.reset();
@@ -835,7 +1130,8 @@ onAuthStateChanged(auth, async (user) => {
   adminReady = true;
   showStatus("Login sebagai Admin berhasil. Database terhubung.");
   await loadStudents();
-  await loadQuestions();
+await loadQuestions();
+await muatRekapUjian();
 });
 
 document.getElementById("logoutButton").addEventListener("click",async () => {
