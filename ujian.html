@@ -156,18 +156,50 @@ let timerInterval = null;
 const DURASI_UJIAN = 90 * 60;
 let waktuMulaiUjian = null;
 
+
 async function siapkanWaktuUjian(uid) {
-  const waktuRef = doc(db, "WaktuUjian", uid);
+  const kodeMapel = mapelDipilih === "Bahasa Indonesia"
+    ? "Bahasa_Indonesia"
+    : "Matematika";
+
+  const waktuId = `${uid}_${kodeMapel}`;
+  const waktuRef = doc(db, "WaktuUjian", waktuId);
+
   let waktuSnap = await getDoc(waktuRef);
 
   if (!waktuSnap.exists()) {
-    await setDoc(waktuRef, {
-      UID: uid,
-      Mulai: serverTimestamp()
-    });
+   
+await setDoc(waktuRef, {
+  UID: uid,
+  Mapel: mapelDipilih,
+  Mulai: serverTimestamp()
+});
+
 
     waktuSnap = await getDoc(waktuRef);
   }
+
+  const dataWaktu = waktuSnap.data();
+
+  if (dataWaktu.Status === "SELESAI") {
+    waktuTersisa = 0;
+    return false;
+  }
+
+  waktuMulaiUjian = dataWaktu.Mulai.toDate();
+
+  const sudahLewat = Math.floor(
+    (Date.now() - waktuMulaiUjian.getTime()) / 1000
+  );
+
+  waktuTersisa = Math.max(
+    0,
+    DURASI_UJIAN - sudahLewat
+  );
+
+  return true;
+}
+
 
   const dataWaktu = waktuSnap.data();
 
@@ -248,10 +280,16 @@ tombolSelesaikan.addEventListener("click", async () => {
   try {
     const uid = auth.currentUser.uid;
 
-    await updateDoc(doc(db, "WaktuUjian", uid), {
-      Status: "SELESAI",
-      SelesaiPada: serverTimestamp()
-    });
+  const kodeMapel = mapelDipilih === "Bahasa Indonesia"
+  ? "Bahasa_Indonesia"
+  : "Matematika";
+
+const waktuId = `${uid}_${kodeMapel}`;
+
+await updateDoc(doc(db, "WaktuUjian", waktuId), {
+  Status: "SELESAI",
+  SelesaiPada: serverTimestamp()
+});
 
     clearInterval(timerInterval);
     kunciUjian();
@@ -270,7 +308,12 @@ tombolSelesaikan.addEventListener("click", async () => {
   }
 });
     
+
 async function simpanJawaban(uid, soalId, card, jenisSoal) {
+  const kodeMapel = mapelDipilih === "Bahasa Indonesia"
+    ? "Bahasa_Indonesia"
+    : "Matematika";
+
   const elemenJawaban = card.querySelectorAll(
     "input, select, textarea"
   );
@@ -282,6 +325,56 @@ async function simpanJawaban(uid, soalId, card, jenisSoal) {
     if (!kelompok[elemen.name]) {
       kelompok[elemen.name] = [];
     }
+    kelompok[elemen.name].push(elemen);
+  });
+
+  Object.entries(kelompok).forEach(([nama, elemen]) => {
+    const pertama = elemen[0];
+
+    if (pertama.type === "checkbox") {
+      jawaban[nama] = elemen
+        .filter(item => item.checked)
+        .map(item => item.value);
+    } else if (pertama.type === "radio") {
+      const terpilih = elemen.find(item => item.checked);
+      jawaban[nama] = terpilih ? terpilih.value : "";
+    } else {
+      jawaban[nama] = pertama.value;
+    }
+  });
+
+  try {
+    await setDoc(
+      doc(
+        db,
+        "JawabanUjian",
+        uid,
+        "MataPelajaran",
+        kodeMapel,
+        "Soal",
+        soalId
+      ),
+      {
+        UID: uid,
+        Mapel: mapelDipilih,
+        SoalID: soalId,
+        JenisSoal: jenisSoal,
+        Jawaban: jawaban,
+        DiubahPada: serverTimestamp()
+      },
+      { merge: true }
+    );
+
+    console.log("Jawaban berhasil disimpan:", soalId);
+
+    if (typeof tampilkanNavigasiNomor === "function") {
+      tampilkanNavigasiNomor();
+    }
+  } catch (error) {
+    console.error("Gagal menyimpan jawaban:", error);
+  }
+}
+
 
     kelompok[elemen.name].push(elemen);
   });
@@ -323,10 +416,21 @@ if (typeof tampilkanNavigasiNomor === "function") {
   }
 }
 
+
 async function muatJawaban(uid, soalId, card) {
+  const kodeMapel = mapelDipilih === "Bahasa Indonesia"
+    ? "Bahasa_Indonesia"
+    : "Matematika";
+
   try {
     const jawabanRef = doc(
-      db, "JawabanUjian", uid, "Soal", soalId
+      db,
+      "JawabanUjian",
+      uid,
+      "MataPelajaran",
+      kodeMapel,
+      "Soal",
+      soalId
     );
 
     const jawabanSnap = await getDoc(jawabanRef);
@@ -356,6 +460,7 @@ async function muatJawaban(uid, soalId, card) {
     console.error("Gagal memuat jawaban:", error);
   }
 }
+
 function tampilkanNavigasiNomor() {
   navigasiNomor.innerHTML = "";
 
@@ -644,6 +749,8 @@ card.querySelectorAll("input, select, textarea").forEach(elemen => {
     semuaSoal.push(card);
 });
 await Promise.all(
+  soalSnap.docs.map((docSoal, index) =>
+  await Promise.all(
   soalSnap.docs.map((docSoal, index) =>
     muatJawaban(
       user.uid,
