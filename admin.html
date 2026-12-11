@@ -794,10 +794,71 @@ async function muatRekapUjian() {
         }
       });
 
-      aksi.appendChild(tombol);
-      tr.appendChild(aksi);
-      daftar.appendChild(tr);
+     
+const tombolDetail = document.createElement("button");
+tombolDetail.className = "secondary";
+tombolDetail.textContent = "Detail";
+tombolDetail.style.marginTop = "0";
+
+tombolDetail.addEventListener("click", async () => {
+  try {
+    const soalSnap = await getDocs(collection(db, "BankSoal"));
+    const soalSiswa = soalSnap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .filter(soal =>
+        soal.Aktif === true &&
+        soal.Kelas === String(siswa.Kelas) &&
+        soal.Mapel === "Matematika"
+      );
+
+    const jawabanSnap = await getDocs(
+      collection(db, "JawabanUjian", uid, "Soal")
+    );
+
+    const jawabanSiswa = {};
+    jawabanSnap.forEach(d => {
+      jawabanSiswa[d.id] = d.data().Jawaban || {};
+    });
+
+    let laporan = "DETAIL HASIL UJIAN\n";
+    laporan += "Nama: " + (siswa.Nama || "-") + "\n";
+    laporan += "Kelas: " + (siswa.Kelas || "-") + "\n\n";
+
+    for (let i = 0; i < soalSiswa.length; i++) {
+      const soal = soalSiswa[i];
+      const kunciSnap = await getDoc(doc(db, "KunciSoal", soal.id));
+      const kunci = kunciSnap.exists()
+        ? kunciSnap.data().KunciJawaban || {}
+        : {};
+
+      const jawaban = jawabanSiswa[soal.id] || {};
+
+      laporan += "SOAL " + (i + 1) + "\n";
+      laporan += soal.Pertanyaan + "\n";
+      laporan += "Jawaban siswa: " +
+        JSON.stringify(jawaban) + "\n";
+      laporan += "Kunci jawaban: " +
+        JSON.stringify(kunci) + "\n";
+
+      if (kunciSnap.exists() && kunciSnap.data().Pembahasan) {
+        laporan += "Pembahasan: " +
+          kunciSnap.data().Pembahasan + "\n";
+      }
+
+      laporan += "\n--------------------\n\n";
     }
+
+    alert(laporan);
+  } catch (error) {
+    console.error(error);
+    alert("Gagal memuat detail: " + error.message);
+  }
+});
+
+aksi.appendChild(tombol);
+aksi.appendChild(tombolDetail);
+tr.appendChild(aksi);
+daftar.appendChild(tr);
 
     status.textContent =
       ujianSelesai.length + " siswa sudah menyelesaikan ujian.";
