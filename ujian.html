@@ -5,7 +5,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ujian TKA - SDN Cikampek Kota</title>
+.navigasi-nomor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 15px 0;
+}
 
+.nomor-soal {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 8px;
+  background: #e5e7eb;
+  color: #333;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.nomor-soal.sudah-dijawab {
+  background: #16a34a;
+  color: white;
+}
+
+.nomor-soal.aktif {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
   <style>
     * { box-sizing: border-box; }
 
@@ -77,6 +103,7 @@
       <div id="statusUjian" class="status">
         Menghubungkan ke sistem ujian...
       </div>
+      <div id="navigasiNomor" class="navigasi-nomor"></div>
       <div id="daftarSoal"></div>
       <div id="navigasiSoal" style="margin-top: 20px; text-align: center;">
   <button type="button" id="sebelumnya">Sebelumnya</button>
@@ -205,7 +232,44 @@ async function muatJawaban(uid, soalId, card) {
     console.error("Gagal memuat jawaban:", error);
   }
 }
+function tampilkanNavigasiNomor() {
+  navigasiNomor.innerHTML = "";
 
+  semuaSoal.forEach((soal, index) => {
+    const tombol = document.createElement("button");
+
+    tombol.type = "button";
+    tombol.textContent = index + 1;
+    tombol.className = "nomor-soal";
+
+    if (index === indeksSoalAktif) {
+      tombol.classList.add("aktif");
+    }
+
+    const jawaban = soal.querySelectorAll(
+      "input, select, textarea"
+    );
+
+    const sudahDijawab = Array.from(jawaban).some(elemen => {
+      if (elemen.type === "checkbox" || elemen.type === "radio") {
+        return elemen.checked;
+      }
+
+      return elemen.value.trim() !== "";
+    });
+
+    if (sudahDijawab) {
+      tombol.classList.add("sudah-dijawab");
+    }
+
+    tombol.addEventListener("click", () => {
+      indeksSoalAktif = index;
+      tampilkanSoal();
+    });
+
+    navigasiNomor.appendChild(tombol);
+  });
+}
     function tampilkanSoal() {
   daftarSoal.innerHTML = "";
 
@@ -222,6 +286,7 @@ async function muatJawaban(uid, soalId, card) {
 
   tombolBerikutnya.disabled =
     indeksSoalAktif === semuaSoal.length - 1;
+      tampilkanNavigasiNomor();
 }
 
 tombolSebelumnya.addEventListener("click", () => {
