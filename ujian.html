@@ -238,14 +238,7 @@ const navigasiNomor = document.getElementById("navigasiNomor");
 const tombolSebelumnya = document.getElementById("sebelumnya");
 const tombolBerikutnya = document.getElementById("berikutnya");
 const tombolSelesaikan = document.getElementById("selesaikanUjian");
- tombolSelesaikan.addEventListener("click", () => {
-  const yakin = confirm(
-    "Apakah kamu yakin ingin menyelesaikan ujian?"
-  );
-
-  if (!yakin) return;
-
- tombolSelesaikan.addEventListener("click", async () => {
+tombolSelesaikan.addEventListener("click", async () => {
   const yakin = confirm(
     "Apakah kamu yakin ingin menyelesaikan ujian?"
   );
