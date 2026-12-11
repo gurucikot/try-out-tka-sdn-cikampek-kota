@@ -171,7 +171,9 @@ soalSnap.forEach((docSoal, index) => {
   if (soal.JenisSoal === "PG" || soal.JenisSoal === "PGK") {
     const pilihan = soal.Konten?.Pilihan || {};
 
-    Object.entries(pilihan).forEach(([huruf, teks]) => {
+    ["A", "B", "C", "D"].forEach(huruf => {
+  const teks = pilihan[huruf];
+  if (teks === undefined) return;
       const label = document.createElement("label");
       label.style.display = "block";
       label.style.margin = "10px 0";
