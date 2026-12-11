@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="id">
 <head>
@@ -5,33 +6,106 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Try Out TKA - SDN Cikampek Kota</title>
   <style>
-    *{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#183153;min-height:100vh;display:grid;place-items:center;padding:20px}
-    .card{width:min(100%,420px);background:#fff;padding:28px;border-radius:18px;box-shadow:0 8px 30px #18315318}
-    h1{font-size:24px;margin:0 0 8px} p{color:#5d6b7c;line-height:1.5}
-    label{display:block;font-weight:700;margin:18px 0 7px}
-    input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
-    button{width:100%;padding:14px;border:0;border-radius:9px;background:#1769aa;color:white;font-size:16px;font-weight:700;margin-top:20px}
-    button:disabled{opacity:.6} #status{margin-top:16px;font-size:14px;overflow-wrap:anywhere}
-    .small{font-size:12px;color:#718096}
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial,sans-serif;
+      background:#f3f6fb;
+      color:#183153;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      padding:20px
+    }
+    .card{
+      width:min(100%,450px);
+      background:white;
+      padding:28px;
+      border-radius:18px;
+      box-shadow:0 8px 30px #18315318
+    }
+    h1{font-size:24px;margin:0 0 8px}
+    p{color:#5d6b7c;line-height:1.5}
+    label{display:block;font-weight:bold;margin:18px 0 7px}
+    input{
+      width:100%;
+      padding:13px;
+      border:1px solid #cbd5e1;
+      border-radius:9px;
+      font-size:16px
+    }
+    button{
+      width:100%;
+      padding:14px;
+      border:0;
+      border-radius:9px;
+      background:#1769aa;
+      color:white;
+      font-size:16px;
+      font-weight:bold;
+      margin-top:20px;
+      cursor:pointer
+    }
+    button:disabled{opacity:.6}
+    .info{
+      background:#f3f6fb;
+      padding:15px;
+      border-radius:10px;
+      margin-top:18px
+    }
+    .info p{margin:8px 0;color:#183153}
+    #status{margin-top:16px;font-size:14px;overflow-wrap:anywhere}
+    .hidden{display:none}
   </style>
 </head>
 <body>
+
   <main class="card">
-    <h1>TRY OUT TKA</h1>
-    <p><b>SDN CIKAMPEK KOTA</b><br>Silakan masuk menggunakan username dan password.</p>
-    <form id="loginForm">
-      <label for="username">Username</label>
-      <input id="username" autocomplete="username" required placeholder="Contoh: siswa001">
-      <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="current-password" required placeholder="Masukkan password">
-      <button id="loginButton" type="submit">Masuk</button>
-    </form>
-    <div id="status" role="status"></div>
-    <p class="small">Akses hanya untuk akun yang sudah dibuat oleh Admin.</p>
+    <section id="loginSection">
+      <h1>TRY OUT TKA</h1>
+      <p><b>SDN CIKAMPEK KOTA</b><br>Silakan masuk menggunakan username dan password.</p>
+
+      <form id="loginForm">
+        <label for="username">Username</label>
+        <input id="username" autocomplete="username" required placeholder="Contoh: siswa001">
+
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required placeholder="Masukkan password">
+
+        <button id="loginButton" type="submit">Masuk</button>
+      </form>
+      <div id="status" role="status"></div>
+      <p style="font-size:12px">Akses hanya untuk akun yang sudah dibuat Admin.</p>
+    </section>
+
+    <section id="studentSection" class="hidden">
+      <h1>SELAMAT DATANG!</h1>
+      <p>Identitas peserta Try Out TKA SDN Cikampek Kota</p>
+
+      <div class="info">
+        <p><b>Nama:</b> <span id="studentName">-</span></p>
+        <p><b>Kelas:</b> <span id="studentClass">-</span></p>
+      </div>
+
+      <p>Selamat mengikuti kegiatan Try Out TKA. Semangat belajar!</p>
+      <button id="logoutButton">Keluar</button>
+    </section>
   </main>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    import {
+      getFirestore,
+      doc,
+      getDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyASLWMX7BCXdda-gDuBu3f1sNI2wUA6NzY",
@@ -44,40 +118,85 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const form = document.getElementById("loginForm");
-    const statusBox = document.getElementById("status");
-    const button = document.getElementById("loginButton");
+    const db = getFirestore(app);
 
-    form.addEventListener("submit", async (event) => {
+    const loginSection = document.getElementById("loginSection");
+    const studentSection = document.getElementById("studentSection");
+    const statusBox = document.getElementById("status");
+    const loginButton = document.getElementById("loginButton");
+
+    async function showStudent(user) {
+      statusBox.textContent = "Memuat identitas siswa...";
+
+      try {
+        const studentRef = doc(db, "Siswa", user.uid);
+        const studentSnap = await getDoc(studentRef);
+
+        if (!studentSnap.exists()) {
+          statusBox.textContent = "Data siswa belum terdaftar. Hubungi Admin.";
+          return;
+        }
+
+        const data = studentSnap.data();
+
+        document.getElementById("studentName").textContent = data.Nama || "-";
+        document.getElementById("studentClass").textContent = data.Kelas || "-";
+
+        loginSection.classList.add("hidden");
+        studentSection.classList.remove("hidden");
+
+      } catch (error) {
+        statusBox.textContent = "Gagal memuat data siswa. Silakan hubungi Admin.";
+      }
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (event) => {
       event.preventDefault();
+
       const username = document.getElementById("username").value.trim().toLowerCase();
       const password = document.getElementById("password").value;
+
       if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
-        statusBox.textContent = "Username harus 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.";
+        statusBox.textContent = "Format username tidak sesuai.";
         return;
       }
-      // Username dipetakan ke alamat email teknis agar siswa tetap login dengan username.
-      const technicalEmail = `${username}@tka-sdn-cikampek-kota.com`;
-      button.disabled = true;
-      statusBox.textContent = "Sedang memeriksa akun...";
-      try {
-        await signInWithEmailAndPassword(auth, technicalEmail, password);
-       if (auth.currentUser.email === "gurucikot@tka-sdn-cikampek-kota.com") {
-  window.location.href = "./admin.html";
-} else {
-  const credential = await signInWithEmailAndPassword(auth, technicalEmail, password);
 
-if (credential.user.email === "gurucikot@tka-sdn-cikampek-kota.com") {
-  window.location.href = "./admin.html";
-} else {
-  statusBox.textContent = "Login berhasil. Halaman siswa belum tersedia.";
-}
-}
+      const technicalEmail = `${username}@tka-sdn-cikampek-kota.com`;
+
+      loginButton.disabled = true;
+      statusBox.textContent = "Sedang memeriksa akun...";
+
+      try {
+        const credential = await signInWithEmailAndPassword(auth, technicalEmail, password);
+
+        if (credential.user.email === "gurucikot@tka-sdn-cikampek-kota.com") {
+          window.location.href = "./admin.html";
+          return;
+        }
+
+        await showStudent(credential.user);
+
       } catch (error) {
-        statusBox.textContent = "Login gagal. Periksa username dan password, atau pastikan akun sudah dibuat Admin.";
+        statusBox.textContent = "Login gagal. Periksa username dan password.";
       } finally {
-        button.disabled = false;
+        loginButton.disabled = false;
       }
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.reload();
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+
+      if (user.email === "gurucikot@tka-sdn-cikampek-kota.com") {
+        window.location.href = "./admin.html";
+        return;
+      }
+
+      await showStudent(user);
     });
   </script>
 </body>
