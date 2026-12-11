@@ -2,59 +2,35 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard Admin - Try Out TKA</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f3f6fb;
-      color: #183153;
-    }
-    header {
-      background: #1769aa;
-      color: white;
-      padding: 22px 6%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    header h2 { margin: 0; font-size: 21px; }
-    button {
-      border: 0;
-      border-radius: 8px;
-      padding: 11px 16px;
-      cursor: pointer;
-      font-weight: bold;
-    }
-    .logout { background: white; color: #1769aa; }
-    main { max-width: 1050px; margin: 35px auto; padding: 0 20px; }
-    .welcome {
-      background: white;
-      padding: 25px;
-      border-radius: 14px;
-      margin-bottom: 25px;
-      box-shadow: 0 5px 20px #18315310;
-    }
-    .welcome h1 { margin-top: 0; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 18px;
-    }
-    .menu {
-      background: white;
-      padding: 24px;
-      border-radius: 14px;
-      box-shadow: 0 5px 20px #18315310;
-    }
-    .menu h3 { margin-top: 0; color: #1769aa; }
-    .menu p { color: #64748b; line-height: 1.5; }
-    #status { color: #64748b; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Admin - Try Out TKA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#183153}
+header{background:#1769aa;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0;font-size:21px}
+button{border:0;border-radius:8px;padding:11px 16px;cursor:pointer;font-weight:bold}
+.logout{background:white;color:#1769aa}
+main{max-width:1100px;margin:30px auto;padding:0 18px}
+.card{background:white;padding:24px;border-radius:14px;margin-bottom:22px;box-shadow:0 5px 20px #18315310}
+h1{margin-top:0}
+h2{color:#1769aa}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:block;font-weight:bold;margin-bottom:7px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+.primary{background:#1769aa;color:white;margin-top:16px}
+.secondary{background:#e2e8f0;color:#183153}
+.danger{background:#fee2e2;color:#b91c1c}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0}
+th{background:#f1f5f9}
+.table-wrap{overflow-x:auto}
+.actions{display:flex;gap:7px}
+#status{color:#64748b;line-height:1.5}
+.small{font-size:12px;color:#64748b}
+@media(max-width:600px){.card{padding:17px}header h2{font-size:17px}}
+</style>
 </head>
 <body>
 
@@ -64,73 +40,241 @@
 </header>
 
 <main>
-  <section class="welcome">
+  <section class="card">
     <h1>Dashboard Admin</h1>
-    <p>Selamat datang di Sistem Try Out TKA SDN Cikampek Kota.</p>
+    <p>SDN CIKAMPEK KOTA</p>
     <p id="status">Memeriksa akun...</p>
   </section>
 
-  <section class="grid">
-    <div class="menu">
-      <h3>Data Siswa</h3>
-      <p>Kelola data peserta kelas 5 dan 6.</p>
-    </div>
-    <div class="menu">
-      <h3>Bank Soal</h3>
-      <p>Kelola soal literasi dan numerasi TKA.</p>
-    </div>
-    <div class="menu">
-      <h3>Jadwal Ujian</h3>
-      <p>Atur pelaksanaan Try Out TKA.</p>
-    </div>
-    <div class="menu">
-      <h3>Hasil Ujian</h3>
-      <p>Lihat nilai dan hasil pengerjaan siswa.</p>
+  <section class="card">
+    <h2>Data Siswa</h2>
+    <p>Tambah dan kelola data peserta kelas 5 dan 6.</p>
+
+    <form id="studentForm">
+      <div class="form-grid">
+        <div>
+          <label for="uid">UID Akun Firebase</label>
+          <input id="uid" required placeholder="Masukkan UID siswa">
+        </div>
+        <div>
+          <label for="nama">Nama Siswa</label>
+          <input id="nama" required placeholder="Nama lengkap siswa">
+        </div>
+        <div>
+          <label for="kelas">Kelas</label>
+          <select id="kelas" required>
+            <option value="">Pilih kelas</option>
+            <option value="5">Kelas 5</option>
+            <option value="6">Kelas 6</option>
+          </select>
+        </div>
+      </div>
+      <button class="primary" type="submit" id="saveButton">Simpan Data Siswa</button>
+      <button class="secondary" type="button" id="cancelButton" hidden>Batal Edit</button>
+    </form>
+    <p class="small">UID harus berasal dari akun siswa yang sudah terdaftar di Firebase Authentication.</p>
+  </section>
+
+  <section class="card">
+    <h2>Daftar Siswa</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Nama</th>
+            <th>Kelas</th>
+            <th>UID</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="studentList">
+          <tr><td colspan="5">Memuat data...</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 </main>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import {
-    getAuth, onAuthStateChanged, signOut
-  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth,onAuthStateChanged,signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore,collection,getDocs,doc,setDoc,deleteDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyASLWMX7BCXdda-gDuBu3f1sNI2wUA6NzY",
-    authDomain: "to-tka-sdn-cikampek-kota.firebaseapp.com",
-    projectId: "to-tka-sdn-cikampek-kota",
-    storageBucket: "to-tka-sdn-cikampek-kota.firebasestorage.app",
-    messagingSenderId: "377825976600",
-    appId: "1:377825976600:web:9ebee19a8b5d3a450bbe6d"
-  };
+const firebaseConfig = {
+  apiKey: "AIzaSyASLWMX7BCXdda-gDuBu3f1sNI2wUA6NzY",
+  authDomain: "to-tka-sdn-cikampek-kota.firebaseapp.com",
+  projectId: "to-tka-sdn-cikampek-kota",
+  storageBucket: "to-tka-sdn-cikampek-kota.firebasestorage.app",
+  messagingSenderId: "377825976600",
+  appId: "1:377825976600:web:9ebee19a8b5d3a450bbe6d"
+};
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const status = document.getElementById("status");
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-  onAuthStateChanged(auth, (user) => {
-    if (!user) {
-      window.location.replace("./index.html");
+const ADMIN_EMAIL = "gurucikot@tka-sdn-cikampek-kota.com";
+const form = document.getElementById("studentForm");
+const uidInput = document.getElementById("uid");
+const namaInput = document.getElementById("nama");
+const kelasInput = document.getElementById("kelas");
+const list = document.getElementById("studentList");
+const statusBox = document.getElementById("status");
+const saveButton = document.getElementById("saveButton");
+const cancelButton = document.getElementById("cancelButton");
+
+let adminReady = false;
+let editing = false;
+
+function showStatus(message) {
+  statusBox.textContent = message;
+}
+
+async function loadStudents() {
+  list.innerHTML = "<tr><td colspan='5'>Memuat data...</td></tr>";
+
+  try {
+    const snapshot = await getDocs(collection(db,"Siswa"));
+    list.replaceChildren();
+
+    if (snapshot.empty) {
+      list.innerHTML = "<tr><td colspan='5'>Belum ada data siswa.</td></tr>";
       return;
     }
 
-    if (user.email !== "gurucikot@tka-sdn-cikampek-kota.com") {
-      status.textContent = "Akun ini bukan akun Admin.";
-      signOut(auth).then(() => {
-        window.location.replace("./index.html");
+    let number = 1;
+
+    snapshot.forEach((item) => {
+      const data = item.data();
+      const tr = document.createElement("tr");
+
+      const values = [
+        String(number++),
+        data.Nama || data.nama || "-",
+        data.Kelas || data.kelas || "-",
+        item.id
+      ];
+
+      values.forEach((value) => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
       });
-      return;
-    }
 
-    status.textContent = "Login sebagai Admin berhasil.";
-  });
+      const actionCell = document.createElement("td");
+      const actions = document.createElement("div");
+      actions.className = "actions";
 
-  document.getElementById("logoutButton").addEventListener("click", async () => {
+      const editButton = document.createElement("button");
+      editButton.className = "secondary";
+      editButton.textContent = "Edit";
+      editButton.addEventListener("click", () => {
+        uidInput.value = item.id;
+        namaInput.value = data.Nama || data.nama || "";
+        kelasInput.value = String(data.Kelas || data.kelas || "");
+        uidInput.readOnly = true;
+        editing = true;
+        saveButton.textContent = "Simpan Perubahan";
+        cancelButton.hidden = false;
+        form.scrollIntoView({behavior:"smooth"});
+      });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "danger";
+      deleteButton.textContent = "Hapus";
+      deleteButton.addEventListener("click", async () => {
+        if (!confirm("Yakin ingin menghapus data siswa ini?")) return;
+
+        try {
+          await deleteDoc(doc(db,"Siswa",item.id));
+          showStatus("Data siswa berhasil dihapus.");
+          await loadStudents();
+        } catch (error) {
+          showStatus("Gagal menghapus data. Periksa aturan Firestore.");
+        }
+      });
+
+      actions.append(editButton,deleteButton);
+      actionCell.appendChild(actions);
+      tr.appendChild(actionCell);
+      list.appendChild(tr);
+    });
+
+  } catch (error) {
+    list.innerHTML = "<tr><td colspan='5'>Gagal memuat data siswa.</td></tr>";
+    showStatus("Gagal membaca Firestore. Periksa Rules dan koneksi.");
+  }
+}
+
+function resetForm() {
+  form.reset();
+  uidInput.readOnly = false;
+  editing = false;
+  saveButton.textContent = "Simpan Data Siswa";
+  cancelButton.hidden = true;
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!adminReady) return;
+
+  const uid = uidInput.value.trim();
+  const nama = namaInput.value.trim();
+  const kelas = kelasInput.value;
+
+  if (!uid || !nama || !["5","6"].includes(kelas)) {
+    showStatus("Lengkapi UID, nama, dan kelas dengan benar.");
+    return;
+  }
+
+  saveButton.disabled = true;
+
+  try {
+    await setDoc(doc(db,"Siswa",uid),{
+      Nama: nama,
+      Kelas: kelas
+    },{merge:true});
+
+    showStatus(editing ? "Data siswa berhasil diperbarui." : "Data siswa berhasil ditambahkan.");
+    resetForm();
+    await loadStudents();
+
+  } catch (error) {
+    showStatus("Gagal menyimpan data. Periksa UID dan Rules Firestore.");
+  } finally {
+    saveButton.disabled = false;
+  }
+});
+
+cancelButton.addEventListener("click",resetForm);
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.replace("./index.html");
+    return;
+  }
+
+  if (user.email !== ADMIN_EMAIL) {
+    showStatus("Akun ini bukan akun Admin.");
     await signOut(auth);
     window.location.replace("./index.html");
-  });
-</script>
+    return;
+  }
 
+  adminReady = true;
+  showStatus("Login sebagai Admin berhasil. Database terhubung.");
+  await loadStudents();
+});
+
+document.getElementById("logoutButton").addEventListener("click",async () => {
+  await signOut(auth);
+  window.location.replace("./index.html");
+});
+</script>
 </body>
 </html>
