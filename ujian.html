@@ -149,8 +149,48 @@
           return;
         }
 
-        statusUjian.textContent =
-          "Soal berhasil dimuat. Jumlah soal: " + soalSnap.size;
+        
+statusUjian.textContent =
+  "Soal berhasil dimuat. Jumlah soal: " + soalSnap.size;
+
+soalSnap.forEach((docSoal, index) => {
+  const soal = docSoal.data();
+
+  const card = document.createElement("div");
+  card.className = "question";
+  card.style.marginTop = "15px";
+
+  const nomor = document.createElement("h3");
+  nomor.textContent = "Soal " + (index + 1);
+  card.appendChild(nomor);
+
+  const pertanyaan = document.createElement("p");
+  pertanyaan.textContent = soal.Pertanyaan || "";
+  card.appendChild(pertanyaan);
+
+  if (soal.JenisSoal === "PG" || soal.JenisSoal === "PGK") {
+    const pilihan = soal.Konten?.Pilihan || {};
+
+    Object.entries(pilihan).forEach(([huruf, teks]) => {
+      const label = document.createElement("label");
+      label.style.display = "block";
+      label.style.margin = "10px 0";
+
+      const input = document.createElement("input");
+      input.type = soal.JenisSoal === "PG" ? "radio" : "checkbox";
+      input.name = "jawaban-" + docSoal.id;
+      input.value = huruf;
+      input.style.marginRight = "8px";
+
+      label.appendChild(input);
+      label.append(huruf + ". " + teks);
+      card.appendChild(label);
+    });
+  }
+
+  daftarSoal.appendChild(card);
+});
+
 
       } catch (error) {
         console.error(error);
