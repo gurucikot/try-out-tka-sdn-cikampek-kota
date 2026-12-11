@@ -673,9 +673,22 @@ async function muatRekapUjian() {
 
     for (let i = 0; i < ujianSelesai.length; i++) {
       const item = ujianSelesai[i];
-      const uid = item.id;
-      const siswa = dataSiswa[uid] || {};
-      const hasil = dataHasil[uid];
+     
+const dataWaktu = item.data();
+const uid = dataWaktu.UID || item.id;
+const mapel = dataWaktu.Mapel || "Matematika";
+
+const kodeMapel = mapel === "Bahasa Indonesia"
+  ? "Bahasa_Indonesia"
+  : "Matematika";
+
+const hasilId = `${uid}_${kodeMapel}`;
+
+const siswa = dataSiswa[uid] || {};
+const hasil = dataHasil[hasilId] || (
+  mapel === "Matematika" ? dataHasil[uid] : null
+);
+
 
       const tr = document.createElement("tr");
 
@@ -683,13 +696,16 @@ async function muatRekapUjian() {
         ? Number(hasil.Nilai).toFixed(2)
         : "Belum dinilai";
 
-      const values = [
-        String(i + 1),
-        siswa.Nama || "-",
-        siswa.Kelas || "-",
-        "SELESAI",
-        nilai
-      ];
+      
+const values = [
+  String(i + 1),
+  siswa.Nama || "-",
+  siswa.Kelas || "-",
+  mapel,
+  "SELESAI",
+  nilai
+];
+
 
       values.forEach(value => {
         const td = document.createElement("td");
@@ -718,7 +734,7 @@ async function muatRekapUjian() {
             .filter(soal =>
               soal.Aktif === true &&
               soal.Kelas === String(siswa.Kelas) &&
-              soal.Mapel === "Matematika"
+              soal.Mapel === mapel
             );
 
           if (soalSiswa.length === 0) {
@@ -767,11 +783,11 @@ async function muatRekapUjian() {
             ? Number((totalNilai / totalBobot * 100).toFixed(2))
             : 0;
 
-          await setDoc(doc(db, "HasilUjian", uid), {
+          await setDoc(doc(db, "HasilUjian", hasilId), {
             UID: uid,
             Nama: siswa.Nama || "-",
             Kelas: String(siswa.Kelas || ""),
-            Mapel: "Matematika",
+            Mapel: mapel,
             JumlahSoal: soalSiswa.length,
             JumlahBenar: jumlahBenar,
             PoinDiperoleh: Number(totalNilai.toFixed(2)),
@@ -806,12 +822,19 @@ async function muatRekapUjian() {
             .filter(soal =>
               soal.Aktif === true &&
               soal.Kelas === String(siswa.Kelas) &&
-              soal.Mapel === "Matematika"
+              soal.Mapel === mapel
             );
 
-          const jawabanSnap = await getDocs(
-            collection(db, "JawabanUjian", uid, "Soal")
-          );
+       const jawabanSnap = await getDocs(
+  collection(
+    db,
+    "JawabanUjian",
+    uid,
+    "MataPelajaran",
+    kodeMapel,
+    "Soal"
+  )
+);
 
           const jawabanSiswa = {};
           jawabanSnap.forEach(d => {
