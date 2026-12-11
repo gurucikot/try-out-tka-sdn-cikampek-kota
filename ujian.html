@@ -193,7 +193,11 @@ function kunciUjian() {
 }
     function mulaiTimer() {
   const timerElement = document.getElementById("timer");
-
+if (waktuTersisa <= 0) {
+  timerElement.textContent = "WAKTU HABIS";
+  kunciUjian();
+  return;
+}
   timerInterval = setInterval(() => {
     const menit = Math.floor(waktuTersisa / 60);
     const detik = waktuTersisa % 60;
