@@ -453,19 +453,20 @@ tombolBerikutnya.addEventListener("click", () => {
 
         document.getElementById("kelasSiswa").textContent =
           siswa.Kelas || "-";
-
+const parameterURL = new URLSearchParams(window.location.search);
+const mapelDipilih = parameterURL.get("mapel") || "Matematika";
         const soalQuery = query(
           collection(db, "BankSoal"),
           where("Aktif", "==", true),
           where("Kelas", "==", String(siswa.Kelas)),
-          where("Mapel", "==", "Matematika")
+          where("Mapel", "==", mapelDipilih)
         );
 
         const soalSnap = await getDocs(soalQuery);
 
         if (soalSnap.empty) {
           statusUjian.textContent =
-            "Belum ada soal Matematika yang tersedia.";
+           `Belum ada soal ${mapelDipilih} yang tersedia.`;
           return;
         }
 
