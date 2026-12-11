@@ -53,6 +53,9 @@
       padding: 20px;
       color: #64748b;
     }
+    #navigasiSoal {
+  display: none;
+}
   </style>
 </head>
 
@@ -75,6 +78,11 @@
         Menghubungkan ke sistem ujian...
       </div>
       <div id="daftarSoal"></div>
+      <div id="navigasiSoal" style="margin-top: 20px; text-align: center;">
+  <button type="button" id="sebelumnya">Sebelumnya</button>
+  <span id="nomorSoal" style="margin: 0 15px;">Soal 1</span>
+  <button type="button" id="berikutnya">Berikutnya</button>
+</div>
     </section>
   </main>
 
@@ -105,7 +113,43 @@
 
     const statusUjian = document.getElementById("statusUjian");
     const daftarSoal = document.getElementById("daftarSoal");
+    let semuaSoal = [];
+let indeksSoalAktif = 0;
 
+const navigasiSoal = document.getElementById("navigasiSoal");
+const nomorSoal = document.getElementById("nomorSoal");
+const tombolSebelumnya = document.getElementById("sebelumnya");
+const tombolBerikutnya = document.getElementById("berikutnya");
+function tampilkanSoal() {
+  tombolSebelumnya.addEventListener("click", () => {
+  if (indeksSoalAktif > 0) {
+    indeksSoalAktif--;
+    tampilkanSoal();
+  }
+});
+
+tombolBerikutnya.addEventListener("click", () => {
+  if (indeksSoalAktif < semuaSoal.length - 1) {
+    indeksSoalAktif++;
+    tampilkanSoal();
+  }
+});
+  daftarSoal.innerHTML = "";
+
+  const soalAktif = semuaSoal[indeksSoalAktif];
+
+  if (!soalAktif) return;
+
+  daftarSoal.appendChild(soalAktif);
+
+  nomorSoal.textContent =
+    "Soal " + (indeksSoalAktif + 1) + " dari " + semuaSoal.length;
+
+  tombolSebelumnya.disabled = indeksSoalAktif === 0;
+
+  tombolBerikutnya.disabled =
+    indeksSoalAktif === semuaSoal.length - 1;
+}
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         window.location.href = "./index.html";
@@ -152,6 +196,8 @@
         
 statusUjian.textContent =
   "Soal berhasil dimuat. Jumlah soal: " + soalSnap.size;
+navigasiSoal.style.display = "block";
+semuaSoal = [];
 
 soalSnap.forEach((docSoal, index) => {
   const soal = docSoal.data();
@@ -309,7 +355,7 @@ if (soal.JenisSoal === "KATEGORI") {
   });
 }
 
-  daftarSoal.appendChild(card);
+  semuaSoal.push(card);
 });
 
 
