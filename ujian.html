@@ -110,6 +110,12 @@
       <div id="daftarSoal"></div>
       <div id="navigasiSoal" style="margin-top: 20px; text-align: center;">
   <button type="button" id="sebelumnya">Sebelumnya</button>
+        <div style="text-align: center; margin-top: 25px;">
+  <button type="button" id="selesaikanUjian"
+    style="background: #dc2626; color: white;">
+    Selesaikan Ujian
+  </button>
+</div>
   <span id="nomorSoal" style="margin: 0 15px;">Soal 1</span>
   <button type="button" id="berikutnya">Berikutnya</button>
 </div>
@@ -191,6 +197,24 @@ function kunciUjian() {
   statusUjian.textContent =
     "Waktu ujian habis. Jawaban telah dikunci.";
 }
+    tombolSelesaikan.addEventListener("click", () => {
+  const yakin = confirm(
+    "Apakah kamu yakin ingin menyelesaikan ujian?"
+  );
+
+  if (!yakin) return;
+
+  clearInterval(timerInterval);
+  kunciUjian();
+
+  document.getElementById("timer").textContent =
+    "UJIAN SELESAI";
+
+  statusUjian.textContent =
+    "Ujian telah diselesaikan.";
+
+  tombolSelesaikan.disabled = true;
+});
     function mulaiTimer() {
   const timerElement = document.getElementById("timer");
 if (waktuTersisa <= 0) {
@@ -220,6 +244,7 @@ const nomorSoal = document.getElementById("nomorSoal");
 const navigasiNomor = document.getElementById("navigasiNomor");
 const tombolSebelumnya = document.getElementById("sebelumnya");
 const tombolBerikutnya = document.getElementById("berikutnya");
+const tombolSelesaikan = document.getElementById("selesaikanUjian");
 
 async function simpanJawaban(uid, soalId, card, jenisSoal) {
   const elemenJawaban = card.querySelectorAll(
