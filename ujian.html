@@ -174,7 +174,24 @@ async function siapkanWaktuUjian(uid) {
     DURASI_UJIAN - sudahLewat
   );
 }
-function mulaiTimer() {
+function kunciUjian() {
+  document.querySelectorAll(
+    "#daftarSoal input, #daftarSoal select, #daftarSoal textarea"
+  ).forEach(elemen => {
+    elemen.disabled = true;
+  });
+
+  tombolSebelumnya.disabled = true;
+  tombolBerikutnya.disabled = true;
+
+  document.querySelectorAll(".nomor-soal").forEach(tombol => {
+    tombol.disabled = true;
+  });
+
+  statusUjian.textContent =
+    "Waktu ujian habis. Jawaban telah dikunci.";
+}
+    function mulaiTimer() {
   const timerElement = document.getElementById("timer");
 
   timerInterval = setInterval(() => {
@@ -185,11 +202,12 @@ function mulaiTimer() {
       String(menit).padStart(2, "0") + ":" +
       String(detik).padStart(2, "0");
 
-    if (waktuTersisa <= 0) {
-      clearInterval(timerInterval);
-      timerElement.textContent = "WAKTU HABIS";
-      return;
-    }
+   if (waktuTersisa <= 0) {
+  clearInterval(timerInterval);
+  timerElement.textContent = "WAKTU HABIS";
+  kunciUjian();
+  return;
+}
     waktuTersisa--;
   }, 1000);
 }
