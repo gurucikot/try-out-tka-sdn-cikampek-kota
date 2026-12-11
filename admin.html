@@ -429,7 +429,27 @@ editButton.addEventListener("click", async () => {
       const deleteButton = document.createElement("button");
       deleteButton.className = "danger";
       deleteButton.textContent = "Hapus";
-      deleteButton.disabled = true;
+      
+deleteButton.addEventListener("click", async () => {
+  const yakin = confirm(
+    "Yakin ingin menghapus soal ini beserta kunci jawabannya?"
+  );
+
+  if (!yakin) return;
+
+  try {
+    await deleteDoc(doc(db, "BankSoal", soal.id));
+    await deleteDoc(doc(db, "KunciSoal", soal.id));
+
+    alert("Soal berhasil dihapus.");
+    await loadQuestions();
+
+  } catch (error) {
+    console.error(error);
+    alert("Gagal menghapus soal.");
+  }
+});
+
 
       const actions = document.createElement("div");
       actions.className = "actions";
