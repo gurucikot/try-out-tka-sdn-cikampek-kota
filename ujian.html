@@ -157,6 +157,7 @@ const DURASI_UJIAN = 90 * 60;
 let waktuMulaiUjian = null;
 
 
+
 async function siapkanWaktuUjian(uid) {
   const kodeMapel = mapelDipilih === "Bahasa Indonesia"
     ? "Bahasa_Indonesia"
@@ -168,18 +169,36 @@ async function siapkanWaktuUjian(uid) {
   let waktuSnap = await getDoc(waktuRef);
 
   if (!waktuSnap.exists()) {
-   
-await setDoc(waktuRef, {
-  UID: uid,
-  Mapel: mapelDipilih,
-  Mulai: serverTimestamp()
-});
-
+    await setDoc(waktuRef, {
+      UID: uid,
+      Mapel: mapelDipilih,
+      Mulai: serverTimestamp()
+    });
 
     waktuSnap = await getDoc(waktuRef);
   }
 
   const dataWaktu = waktuSnap.data();
+
+  if (dataWaktu.Status === "SELESAI") {
+    waktuTersisa = 0;
+    return false;
+  }
+
+  waktuMulaiUjian = dataWaktu.Mulai.toDate();
+
+  const sudahLewat = Math.floor(
+    (Date.now() - waktuMulaiUjian.getTime()) / 1000
+  );
+
+  waktuTersisa = Math.max(
+    0,
+    DURASI_UJIAN - sudahLewat
+  );
+
+  return true;
+}
+
 
   if (dataWaktu.Status === "SELESAI") {
     waktuTersisa = 0;
