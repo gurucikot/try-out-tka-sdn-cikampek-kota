@@ -190,6 +190,125 @@ soalSnap.forEach((docSoal, index) => {
     });
   }
 
+if (soal.JenisSoal === "BENAR_SALAH") {
+  const pernyataan = soal.Konten?.Pernyataan || [];
+
+  pernyataan.forEach((teks, i) => {
+    const baris = document.createElement("div");
+    baris.style.margin = "15px 0";
+    baris.style.padding = "12px";
+    baris.style.background = "#f1f5f9";
+    baris.style.borderRadius = "8px";
+
+    const teksPernyataan = document.createElement("p");
+    teksPernyataan.textContent = (i + 1) + ". " + teks;
+    baris.appendChild(teksPernyataan);
+
+    ["Benar", "Salah"].forEach(jawaban => {
+      const label = document.createElement("label");
+      label.style.marginRight = "20px";
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "jawaban-" + docSoal.id + "-" + i;
+      input.value = jawaban;
+
+      label.appendChild(input);
+      label.append(" " + jawaban);
+      baris.appendChild(label);
+    });
+
+    card.appendChild(baris);
+  });
+}
+
+if (soal.JenisSoal === "MENJODOHKAN") {
+  const kiri = soal.Konten?.KolomKiri || [];
+  const kanan = soal.Konten?.PilihanPasangan || [];
+
+  kiri.forEach((teks, i) => {
+    const baris = document.createElement("div");
+    baris.style.margin = "15px 0";
+
+    const label = document.createElement("label");
+    label.textContent = teks;
+    label.style.display = "block";
+    label.style.marginBottom = "6px";
+
+    const select = document.createElement("select");
+    select.name = "jawaban-" + docSoal.id + "-" + i;
+    select.style.padding = "10px";
+    select.style.width = "100%";
+
+    const awal = document.createElement("option");
+    awal.value = "";
+    awal.textContent = "Pilih pasangan";
+    select.appendChild(awal);
+
+    kanan.forEach(pilihan => {
+      const option = document.createElement("option");
+      option.value = pilihan;
+      option.textContent = pilihan;
+      select.appendChild(option);
+    });
+
+    baris.appendChild(label);
+    baris.appendChild(select);
+    card.appendChild(baris);
+  });
+}
+
+if (soal.JenisSoal === "ISIAN") {
+  const input = document.createElement("input");
+
+  input.type = "text";
+  input.name = "jawaban-" + docSoal.id;
+  input.placeholder = "Tuliskan jawabanmu di sini";
+  input.style.width = "100%";
+  input.style.padding = "12px";
+  input.style.border = "1px solid #cbd5e1";
+  input.style.borderRadius = "8px";
+  input.style.fontSize = "15px";
+
+  card.appendChild(input);
+}
+
+if (soal.JenisSoal === "KATEGORI") {
+  const kategori = soal.Konten?.Kategori || [];
+  const pernyataan = soal.Konten?.Pernyataan || [];
+
+  pernyataan.forEach((teks, i) => {
+    const baris = document.createElement("div");
+    baris.style.margin = "15px 0";
+
+    const label = document.createElement("label");
+    label.textContent = teks;
+    label.style.display = "block";
+    label.style.marginBottom = "6px";
+
+    const select = document.createElement("select");
+    select.name = "jawaban-" + docSoal.id + "-" + i;
+    select.style.width = "100%";
+    select.style.padding = "10px";
+
+    const awal = document.createElement("option");
+    awal.value = "";
+    awal.textContent = "Pilih kategori";
+    select.appendChild(awal);
+
+    kategori.forEach(nama => {
+      const option = document.createElement("option");
+      option.value = nama;
+      option.textContent = nama;
+      select.appendChild(option);
+    });
+
+    baris.appendChild(label);
+    baris.appendChild(select);
+    card.appendChild(baris);
+  });
+}
+
   daftarSoal.appendChild(card);
 });
 
