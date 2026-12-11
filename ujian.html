@@ -120,6 +120,7 @@ const navigasiSoal = document.getElementById("navigasiSoal");
 const nomorSoal = document.getElementById("nomorSoal");
 const tombolSebelumnya = document.getElementById("sebelumnya");
 const tombolBerikutnya = document.getElementById("berikutnya");
+
 async function simpanJawaban(uid, soalId, card, jenisSoal) {
   const elemenJawaban = card.querySelectorAll(
     "input, select, textarea"
@@ -132,39 +133,7 @@ async function simpanJawaban(uid, soalId, card, jenisSoal) {
     if (!kelompok[elemen.name]) {
       kelompok[elemen.name] = [];
     }
-async function muatJawaban(uid, soalId, card) {
-  try {
-    const jawabanRef = doc(
-      db, "JawabanUjian", uid, "Soal", soalId
-    );
 
-    const jawabanSnap = await getDoc(jawabanRef);
-
-    if (!jawabanSnap.exists()) return;
-
-    const data = jawabanSnap.data().Jawaban || {};
-
-    Object.entries(data).forEach(([nama, nilai]) => {
-      const elemen = card.querySelectorAll(
-        `[name="${nama}"]`
-      );
-
-      elemen.forEach(input => {
-        if (input.type === "checkbox") {
-          input.checked = Array.isArray(nilai)
-            && nilai.includes(input.value);
-        } else if (input.type === "radio") {
-          input.checked = input.value === nilai;
-        } else {
-          input.value = nilai;
-        }
-      });
-    });
-
-  } catch (error) {
-    console.error("Gagal memuat jawaban:", error);
-  }
-}
     kelompok[elemen.name].push(elemen);
   });
 
@@ -202,6 +171,41 @@ async function muatJawaban(uid, soalId, card) {
     console.error("Gagal menyimpan jawaban:", error);
   }
 }
+
+async function muatJawaban(uid, soalId, card) {
+  try {
+    const jawabanRef = doc(
+      db, "JawabanUjian", uid, "Soal", soalId
+    );
+
+    const jawabanSnap = await getDoc(jawabanRef);
+
+    if (!jawabanSnap.exists()) return;
+
+    const data = jawabanSnap.data().Jawaban || {};
+
+    Object.entries(data).forEach(([nama, nilai]) => {
+      const elemen = card.querySelectorAll(
+        `[name="${nama}"]`
+      );
+
+      elemen.forEach(input => {
+        if (input.type === "checkbox") {
+          input.checked = Array.isArray(nilai)
+            && nilai.includes(input.value);
+        } else if (input.type === "radio") {
+          input.checked = input.value === nilai;
+        } else {
+          input.value = nilai;
+        }
+      });
+    });
+
+  } catch (error) {
+    console.error("Gagal memuat jawaban:", error);
+  }
+}
+
     function tampilkanSoal() {
   daftarSoal.innerHTML = "";
 
