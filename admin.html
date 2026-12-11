@@ -186,18 +186,19 @@ th{background:#f1f5f9}
     </div>
 
     <div style="margin-top:15px">
-      <label for="kontenSoal">Isi Soal Tambahan</label>
+      
+<div id="dynamicQuestionFields" style="margin-top:15px">
+  <p class="small">
+    Pilih jenis soal terlebih dahulu untuk menampilkan kolom yang sesuai.
+  </p>
+</div>
+
       <textarea id="kontenSoal" rows="5"
         placeholder="Isi pilihan, pernyataan, pasangan, atau kategori sesuai jenis soal..."
         style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:15px Arial"></textarea>
     </div>
 
-    <div style="margin-top:15px">
-      <label for="kunciSoal">Kunci Jawaban</label>
-      <textarea id="kunciSoal" required rows="3"
-        placeholder="Kunci jawaban soal..."
-        style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:15px Arial"></textarea>
-    </div>
+   
 
     <div style="margin-top:15px">
       <label for="pembahasan">Pembahasan (Opsional)</label>
@@ -388,6 +389,7 @@ async function loadQuestions() {
       editButton.className = "secondary";
       editButton.textContent = "Edit";
       
+
 editButton.addEventListener("click", async () => {
   try {
     const keyRef = doc(db, "KunciSoal", soal.id);
@@ -399,17 +401,62 @@ editButton.addEventListener("click", async () => {
     }
 
     const keyData = keySnap.data();
+    const kunci = keyData.KunciJawaban || {};
+    const konten = soal.Konten || {};
 
     document.getElementById("mapel").value = soal.Mapel || "";
     document.getElementById("kelasSoal").value = soal.Kelas || "";
     document.getElementById("jenisSoal").value = soal.JenisSoal || "";
     document.getElementById("pertanyaan").value = soal.Pertanyaan || "";
-    document.getElementById("kontenSoal").value = soal.Konten || "";
-    document.getElementById("kunciSoal").value =
-      keyData.KunciJawaban || "";
     document.getElementById("pembahasan").value =
       keyData.Pembahasan || "";
     document.getElementById("bobotSoal").value = soal.Bobot || 1;
+
+    renderQuestionFields();
+
+    if (soal.JenisSoal === "PG" || soal.JenisSoal === "PGK") {
+      document.querySelectorAll(".optionInput").forEach(input => {
+        input.value = konten.Pilihan?.[input.dataset.letter] || "";
+      });
+
+      document.querySelectorAll('input[name="correctAnswer"]').forEach(input => {
+        input.checked = (kunci.Jawaban || []).includes(input.value);
+      });
+    }
+
+    if (soal.JenisSoal === "BENAR_SALAH") {
+      document.querySelectorAll(".statementInput").forEach((input, i) => {
+        input.value = konten.Pernyataan?.[i] || "";
+      });
+
+      document.querySelectorAll(".answerInput").forEach((input, i) => {
+        input.value = kunci.Jawaban?.[i] || "";
+      });
+    }
+
+    if (soal.JenisSoal === "MENJODOHKAN") {
+      document.querySelectorAll(".leftInput").forEach((input, i) => {
+        input.value = konten.KolomKiri?.[i] || "";
+      });
+
+      document.querySelectorAll(".rightInput").forEach((input, i) => {
+        input.value = konten.PilihanPasangan?.[i] || "";
+      });
+    }
+
+    if (soal.JenisSoal === "ISIAN") {
+      const answerInput = document.getElementById("answerText");
+      if (answerInput) answerInput.value = kunci.Jawaban || "";
+    }
+
+    if (soal.JenisSoal === "KATEGORI") {
+      document.getElementById("categoriesText").value =
+        (konten.Kategori || []).join("\n");
+      document.getElementById("categoryStatementsText").value =
+        (konten.Pernyataan || []).join("\n");
+      document.getElementById("categoryAnswersText").value =
+        (kunci.Jawaban || []).join("\n");
+    }
 
     editingQuestionId = soal.id;
 
@@ -424,6 +471,7 @@ editButton.addEventListener("click", async () => {
     alert("Gagal membuka soal untuk diedit.");
   }
 });
+
 
 
       const deleteButton = document.createElement("button");
@@ -516,23 +564,210 @@ cancelButton.addEventListener("click",resetForm);
 const questionForm = document.getElementById("questionForm");
 const questionStatus = document.getElementById("questionStatus");
 
+const jenisSoalSelect = document.getElementById("jenisSoal");
+const dynamicFields = document.getElementById("dynamicQuestionFields");
+
+function renderQuestionFields() {
+  const jenis = jenisSoalSelect.value;
+
+  if (!jenis) {
+    dynamicFields.innerHTML = "<p>Pilih jenis soal terlebih dahulu.</p>";
+    return;
+  }
+
+  let html = "";
+
+  if (jenis === "PG" || jenis === "PGK") {
+    html = `
+      <h3>Pilihan Jawaban</h3>
+      ${["A","B","C","D"].map(letter => `
+        <label>Jawaban ${letter}</label>
+        <input class="optionInput" data-letter="${letter}"
+          placeholder="Isi pilihan ${letter}" required>
+      `).join("")}
+      <p><b>Kunci Jawaban</b></p>
+      <p class="small">Pilih jawaban yang benar.</p>
+      ${["A","B","C","D"].map(letter => `
+        <label>
+          <input type="${jenis === "PG" ? "radio" : "checkbox"}"
+            name="correctAnswer" value="${letter}"
+            style="width:auto">
+          ${letter}
+        </label>
+      `).join("")}
+    `;
+  }
+
+  if (jenis === "BENAR_SALAH") {
+    html = "<h3>Pernyataan dan Kunci Jawaban</h3>";
+
+    for (let i = 1; i <= 5; i++) {
+      html += `
+        <label>Pernyataan ${i}</label>
+        <input class="statementInput" required
+          placeholder="Tuliskan pernyataan ${i}">
+        <label>Kunci Jawaban ${i}</label>
+        <select class="answerInput" required>
+          <option value="">Pilih</option>
+          <option value="Benar">Benar</option>
+          <option value="Salah">Salah</option>
+        </select>
+      `;
+    }
+  }
+
+  if (jenis === "MENJODOHKAN") {
+    html = "<h3>Pasangan Soal dan Jawaban</h3>";
+
+    for (let i = 1; i <= 3; i++) {
+      html += `
+        <label>Kolom Kiri ${i}</label>
+        <input class="leftInput" required>
+        <label>Pasangan Benar ${i}</label>
+        <input class="rightInput" required>
+      `;
+    }
+  }
+
+  if (jenis === "ISIAN") {
+    html = `
+      <h3>Kunci Jawaban Isian</h3>
+      <label>Jawaban yang benar</label>
+      <input id="answerText" required
+        placeholder="Tuliskan jawaban yang benar">
+    `;
+  }
+
+  if (jenis === "KATEGORI") {
+    html = `
+      <h3>Pengelompokan Kategori</h3>
+      <label>Daftar Kategori</label>
+      <textarea id="categoriesText" required rows="3"
+        placeholder="Satu kategori per baris"></textarea>
+
+      <label>Pernyataan</label>
+      <textarea id="categoryStatementsText" required rows="4"
+        placeholder="Satu pernyataan per baris"></textarea>
+
+      <label>Kunci kategori setiap pernyataan</label>
+      <textarea id="categoryAnswersText" required rows="4"
+        placeholder="Tulis kategori yang benar, satu per baris"></textarea>
+    `;
+  }
+
+  dynamicFields.innerHTML = html;
+}
+
+jenisSoalSelect.addEventListener("change", renderQuestionFields);
+
+
 questionForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-
   if (!adminReady) return;
 
   const mapel = document.getElementById("mapel").value;
   const kelas = document.getElementById("kelasSoal").value;
   const jenis = document.getElementById("jenisSoal").value;
   const pertanyaan = document.getElementById("pertanyaan").value.trim();
-  const konten = document.getElementById("kontenSoal").value.trim();
-  const kunci = document.getElementById("kunciSoal").value.trim();
   const pembahasan = document.getElementById("pembahasan").value.trim();
   const bobot = Number(document.getElementById("bobotSoal").value);
 
-  if (!mapel || !kelas || !jenis || !pertanyaan || !kunci || bobot < 1) {
+  if (!mapel || !kelas || !jenis || !pertanyaan || bobot < 1) {
     questionStatus.textContent = "Lengkapi data soal terlebih dahulu.";
     return;
+  }
+
+  let konten = {};
+  let kunci = {};
+
+  if (jenis === "PG" || jenis === "PGK") {
+    const pilihan = {};
+    document.querySelectorAll(".optionInput").forEach(input => {
+      pilihan[input.dataset.letter] = input.value.trim();
+    });
+
+    const jawaban = [...document.querySelectorAll(
+      'input[name="correctAnswer"]:checked'
+    )].map(input => input.value);
+
+    if (Object.values(pilihan).some(v => !v) || jawaban.length === 0) {
+      questionStatus.textContent = "Lengkapi pilihan dan kunci jawaban.";
+      return;
+    }
+
+    if (jenis === "PG" && jawaban.length !== 1) {
+      questionStatus.textContent = "PG harus memiliki satu jawaban benar.";
+      return;
+    }
+
+    konten = { Pilihan: pilihan };
+    kunci = { Jawaban: jawaban };
+  }
+
+  if (jenis === "BENAR_SALAH") {
+    const pernyataan = [...document.querySelectorAll(".statementInput")]
+      .map(input => input.value.trim());
+
+    const jawaban = [...document.querySelectorAll(".answerInput")]
+      .map(input => input.value);
+
+    if (pernyataan.some(v => !v) || jawaban.some(v => !v)) {
+      questionStatus.textContent = "Lengkapi semua pernyataan dan jawabannya.";
+      return;
+    }
+
+    konten = { Pernyataan: pernyataan };
+    kunci = { Jawaban: jawaban };
+  }
+
+  if (jenis === "MENJODOHKAN") {
+    const kiri = [...document.querySelectorAll(".leftInput")]
+      .map(input => input.value.trim());
+
+    const kanan = [...document.querySelectorAll(".rightInput")]
+      .map(input => input.value.trim());
+
+    if (kiri.some(v => !v) || kanan.some(v => !v)) {
+      questionStatus.textContent = "Lengkapi semua pasangan.";
+      return;
+    }
+
+    konten = { KolomKiri: kiri, PilihanPasangan: kanan };
+    kunci = { PasanganBenar: kanan };
+  }
+
+  if (jenis === "ISIAN") {
+    const jawaban = document.getElementById("answerText").value.trim();
+
+    if (!jawaban) {
+      questionStatus.textContent = "Isi kunci jawaban.";
+      return;
+    }
+
+    konten = {};
+    kunci = { Jawaban: jawaban };
+  }
+
+  if (jenis === "KATEGORI") {
+    const kategori = document.getElementById("categoriesText")
+      .value.split("\n").map(v => v.trim()).filter(Boolean);
+
+    const pernyataan = document.getElementById("categoryStatementsText")
+      .value.split("\n").map(v => v.trim()).filter(Boolean);
+
+    const jawaban = document.getElementById("categoryAnswersText")
+      .value.split("\n").map(v => v.trim()).filter(Boolean);
+
+    if (!kategori.length || !pernyataan.length ||
+        pernyataan.length !== jawaban.length ||
+        jawaban.some(v => !kategori.includes(v))) {
+      questionStatus.textContent =
+        "Pastikan kategori terisi dan jumlah kunci sesuai pernyataan.";
+      return;
+    }
+
+    konten = { Kategori: kategori, Pernyataan: pernyataan };
+    kunci = { Jawaban: jawaban };
   }
 
   const submitButton = questionForm.querySelector("button[type='submit']");
@@ -541,8 +776,8 @@ questionForm.addEventListener("submit", async (event) => {
 
   try {
     const soalRef = editingQuestionId
-  ? doc(db, "BankSoal", editingQuestionId)
-  : doc(collection(db, "BankSoal"));
+      ? doc(db, "BankSoal", editingQuestionId)
+      : doc(collection(db, "BankSoal"));
 
     await setDoc(soalRef, {
       Mapel: mapel,
@@ -563,19 +798,22 @@ questionForm.addEventListener("submit", async (event) => {
 
     questionForm.reset();
     editingQuestionId = null;
-questionForm.querySelector("button[type='submit']").textContent =
-  "Simpan Soal";
+    questionForm.querySelector("button[type='submit']").textContent =
+      "Simpan Soal";
     document.getElementById("bobotSoal").value = 1;
+    renderQuestionFields();
+
     questionStatus.textContent = "Soal berhasil disimpan!";
+    await loadQuestions();
 
   } catch (error) {
     console.error(error);
-    questionStatus.textContent =
-      "Gagal menyimpan soal. Periksa koneksi dan Rules Firestore.";
+    questionStatus.textContent = "Gagal menyimpan soal. Periksa koneksi dan Rules Firestore.";
   } finally {
     submitButton.disabled = false;
   }
 });
+
 document.getElementById("filterMapel")
   .addEventListener("change", loadQuestions);
 
