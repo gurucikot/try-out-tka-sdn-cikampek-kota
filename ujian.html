@@ -194,7 +194,9 @@ async function simpanJawaban(uid, soalId, card, jenisSoal) {
     );
 
     console.log("Jawaban berhasil disimpan:", soalId);
-
+if (typeof tampilkanNavigasiNomor === "function") {
+  tampilkanNavigasiNomor();
+}
   } catch (error) {
     console.error("Gagal menyimpan jawaban:", error);
   }
