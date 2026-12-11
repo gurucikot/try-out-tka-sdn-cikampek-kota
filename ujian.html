@@ -245,16 +245,36 @@ const tombolSelesaikan = document.getElementById("selesaikanUjian");
 
   if (!yakin) return;
 
-  clearInterval(timerInterval);
-  kunciUjian();
+ tombolSelesaikan.addEventListener("click", async () => {
+  const yakin = confirm(
+    "Apakah kamu yakin ingin menyelesaikan ujian?"
+  );
 
-  document.getElementById("timer").textContent =
-    "UJIAN SELESAI";
+  if (!yakin) return;
 
-  statusUjian.textContent =
-    "Ujian telah diselesaikan.";
+  try {
+    const uid = auth.currentUser.uid;
 
-  tombolSelesaikan.disabled = true;
+    await updateDoc(doc(db, "WaktuUjian", uid), {
+      Status: "SELESAI",
+      SelesaiPada: serverTimestamp()
+    });
+
+    clearInterval(timerInterval);
+    kunciUjian();
+
+    document.getElementById("timer").textContent =
+      "UJIAN SELESAI";
+
+    statusUjian.textContent =
+      "Ujian telah diselesaikan.";
+
+    tombolSelesaikan.disabled = true;
+
+  } catch (error) {
+    console.error(error);
+    alert("Gagal menyimpan status ujian. Coba lagi.");
+  }
 });
     
 async function simpanJawaban(uid, soalId, card, jenisSoal) {
