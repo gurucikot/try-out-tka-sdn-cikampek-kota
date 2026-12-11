@@ -224,7 +224,9 @@ th{background:#f1f5f9}
   <button class="primary" type="button" id="refreshHasil">
     Muat Ulang Data Ujian
   </button>
-
+<button class="primary" type="button" id="exportExcel">
+  Export Rekap ke Excel
+</button>
   <p id="statusPenilaian"></p>
 
   <div class="table-wrap">
@@ -870,7 +872,99 @@ async function muatRekapUjian() {
   }
 }
 
+async function exportRekapExcel() {
+  const status = document.getElementById("statusPenilaian");
 
+  try {
+    status.textContent = "Menyiapkan file Excel...";
+
+    const [siswaSnap, waktuSnap, hasilSnap] =
+      await Promise.all([
+        getDocs(collection(db, "Siswa")),
+        getDocs(collection(db, "WaktuUjian")),
+        getDocs(collection(db, "HasilUjian"))
+      ]);
+
+    const siswaData = {};
+    siswaSnap.forEach(item => {
+      siswaData[item.id] = item.data();
+    });
+
+    const hasilData = {};
+    hasilSnap.forEach(item => {
+      hasilData[item.id] = item.data();
+    });
+
+    const baris = [[
+      "No",
+      "Nama Siswa",
+      "Kelas",
+      "Status",
+      "Mata Pelajaran",
+      "Jumlah Soal",
+      "Jumlah Benar",
+      "Nilai"
+    ]];
+
+    let nomor = 1;
+
+    waktuSnap.docs
+      .filter(item => item.data().Status === "SELESAI")
+      .forEach(item => {
+        const uid = item.id;
+        const siswa = siswaData[uid] || {};
+        const hasil = hasilData[uid] || {};
+
+        baris.push([
+          nomor++,
+          siswa.Nama || "-",
+          siswa.Kelas || "-",
+          "SELESAI",
+          hasil.Mapel || "-",
+          hasil.JumlahSoal ?? "-",
+          hasil.JumlahBenar ?? "-",
+          hasil.Nilai ?? "Belum dinilai"
+        ]);
+      });
+
+    const csv = "\uFEFF" + baris.map(row =>
+      row.map(value => {
+        let teks = String(value ?? "");
+
+        if (/^[=+\-@]/.test(teks)) {
+          teks = "'" + teks;
+        }
+
+        return '"' + teks.replace(/"/g, '""') + '"';
+      }).join(";")
+    ).join("\r\n");
+
+    const blob = new Blob([csv], {
+      type: "text/csv;charset=utf-8;"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download =
+      "Rekap_Nilai_TKA_" +
+      new Date().toISOString().slice(0, 10) +
+      ".csv";
+
+    link.click();
+    URL.revokeObjectURL(url);
+
+    status.textContent = "Export rekap nilai berhasil!";
+
+  } catch (error) {
+    console.error(error);
+    status.textContent = "Gagal export: " + error.message;
+  }
+}
+
+document.getElementById("exportExcel")
+  .addEventListener("click", exportRekapExcel);
 document.getElementById("refreshHasil")
   .addEventListener("click", muatRekapUjian);
 
