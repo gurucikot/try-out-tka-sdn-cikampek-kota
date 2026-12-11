@@ -97,7 +97,10 @@
       <p>Nama: <span id="namaSiswa">Memuat...</span></p>
       <p>Kelas: <span id="kelasSiswa">Memuat...</span></p>
     </section>
-
+<section class="student" style="text-align: center;">
+  <h3>Sisa Waktu Ujian</h3>
+  <h2 id="timer" style="color: #dc2626;">90:00</h2>
+</section>
     <section class="question">
       <h2>Soal Ujian</h2>
       <div id="statusUjian" class="status">
@@ -142,7 +145,29 @@ getDocs, query, where, setDoc, serverTimestamp
     const daftarSoal = document.getElementById("daftarSoal");
     let semuaSoal = [];
 let indeksSoalAktif = 0;
+let waktuTersisa = 90 * 60;
+let timerInterval = null;
 
+function mulaiTimer() {
+  const timerElement = document.getElementById("timer");
+
+  timerInterval = setInterval(() => {
+    const menit = Math.floor(waktuTersisa / 60);
+    const detik = waktuTersisa % 60;
+
+    timerElement.textContent =
+      String(menit).padStart(2, "0") + ":" +
+      String(detik).padStart(2, "0");
+
+    if (waktuTersisa <= 0) {
+      clearInterval(timerInterval);
+      timerElement.textContent = "WAKTU HABIS";
+      return;
+    }
+
+    waktuTersisa--;
+  }, 1000);
+}
 const navigasiSoal = document.getElementById("navigasiSoal");
 const nomorSoal = document.getElementById("nomorSoal");
 const navigasiNomor = document.getElementById("navigasiNomor");
@@ -532,7 +557,7 @@ await Promise.all(
 );
 indeksSoalAktif = 0;
 tampilkanSoal();
-
+mulaiTimer();
       } catch (error) {
         console.error(error);
         statusUjian.textContent =
