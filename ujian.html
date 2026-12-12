@@ -146,7 +146,8 @@ getDocs, query, where, setDoc, updateDoc, serverTimestamp, Timestamp
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-
+const parameterURL = new URLSearchParams(window.location.search);
+const mapelDipilih = parameterURL.get("mapel") || "Matematika";
     const statusUjian = document.getElementById("statusUjian");
     const daftarSoal = document.getElementById("daftarSoal");
     let semuaSoal = [];
@@ -198,29 +199,7 @@ async function siapkanWaktuUjian(uid) {
   return true;
 }
 
-  waktuTersisa = Math.max(
-    0,
-    DURASI_UJIAN - sudahLewat
-  );
 
-  return true;
-}
-
- 
-
-  waktuMulaiUjian = dataWaktu.Mulai.toDate();
-
-  const sudahLewat = Math.floor(
-    (Date.now() - waktuMulaiUjian.getTime()) / 1000
-  );
-
-  waktuTersisa = Math.max(
-    0,
-    DURASI_UJIAN - sudahLewat
-  );
-
-  return true;
-}
 function kunciUjian() {
   document.querySelectorAll(
     "#daftarSoal input, #daftarSoal select, #daftarSoal textarea"
@@ -325,98 +304,7 @@ async function simpanJawaban(uid, soalId, card, jenisSoal) {
     if (!kelompok[elemen.name]) {
       kelompok[elemen.name] = [];
     }
-    kelompok[elemen.name].push(elemen);
-  });
-
-  Object.entries(kelompok).forEach(([nama, elemen]) => {
-    const pertama = elemen[0];
-
-    if (pertama.type === "checkbox") {
-      jawaban[nama] = elemen
-        .filter(item => item.checked)
-        .map(item => item.value);
-    } else if (pertama.type === "radio") {
-      const terpilih = elemen.find(item => item.checked);
-      jawaban[nama] = terpilih ? terpilih.value : "";
-    } else {
-      jawaban[nama] = pertama.value;
-    }
-  });
-
-  try {
-    await setDoc(
-      doc(
-        db,
-        "JawabanUjian",
-        uid,
-        "MataPelajaran",
-        kodeMapel,
-        "Soal",
-        soalId
-      ),
-      {
-        UID: uid,
-        Mapel: mapelDipilih,
-        SoalID: soalId,
-        JenisSoal: jenisSoal,
-        Jawaban: jawaban,
-        DiubahPada: serverTimestamp()
-      },
-      { merge: true }
-    );
-
-    console.log("Jawaban berhasil disimpan:", soalId);
-
-    if (typeof tampilkanNavigasiNomor === "function") {
-      tampilkanNavigasiNomor();
-    }
-  } catch (error) {
-    console.error("Gagal menyimpan jawaban:", error);
-  }
-}
-
-
-    kelompok[elemen.name].push(elemen);
-  });
-
-  Object.entries(kelompok).forEach(([nama, elemen]) => {
-    const pertama = elemen[0];
-
-    if (pertama.type === "checkbox") {
-      jawaban[nama] = elemen
-        .filter(item => item.checked)
-        .map(item => item.value);
-    } else if (pertama.type === "radio") {
-      const terpilih = elemen.find(item => item.checked);
-      jawaban[nama] = terpilih ? terpilih.value : "";
-    } else {
-      jawaban[nama] = pertama.value;
-    }
-  });
-
-  try {
-    await setDoc(
-      doc(db, "JawabanUjian", uid, "Soal", soalId),
-      {
-        UID: uid,
-        SoalID: soalId,
-        JenisSoal: jenisSoal,
-        Jawaban: jawaban,
-        DiubahPada: serverTimestamp()
-      },
-      { merge: true }
-    );
-
-    console.log("Jawaban berhasil disimpan:", soalId);
-if (typeof tampilkanNavigasiNomor === "function") {
-  tampilkanNavigasiNomor();
-}
-  } catch (error) {
-    console.error("Gagal menyimpan jawaban:", error);
-  }
-}
-
-
+   
 async function muatJawaban(uid, soalId, card) {
   const kodeMapel = mapelDipilih === "Bahasa Indonesia"
     ? "Bahasa_Indonesia"
@@ -749,8 +637,6 @@ card.querySelectorAll("input, select, textarea").forEach(elemen => {
     semuaSoal.push(card);
 });
 await Promise.all(
-  soalSnap.docs.map((docSoal, index) =>
-  await Promise.all(
   soalSnap.docs.map((docSoal, index) =>
     muatJawaban(
       user.uid,
